@@ -1,7 +1,7 @@
 /**
  * Dynamic counselor cards for the published Mizuki page.
  * Fully data-driven; no counselor-specific code or calendar identifiers.
- * Existing Umetsu legacy card and its Stripe/LINE WORKS state are untouched.
+ * The legacy card is shown while the common catalog is disconnected.
  * No purchase requests or form submission occur here.
  */
 (function () {
@@ -11,9 +11,27 @@
   var segment=String(cfg.segment||'mizuki');
   var container=document.querySelector('#people .counselors');
   var status=document.getElementById('dynamic-catalog-status');
-  if(!container||!status||!url)return; // Not wired to QA/public GAS yet: no false cards.
-  if(!/^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(url))return;
-  if(!/^[a-z0-9_-]{1,32}$/.test(segment))return;
+  if(!container||!status)return;
+  var legacy=container.querySelector('[data-catalog-legacy]');
+  var legacyRates=document.querySelector('[data-catalog-legacy-rates]');
+  if(cfg.statusUrl===''){
+    if(legacy)legacy.hidden=false;
+    if(legacyRates)legacyRates.hidden=false;
+    return;
+  }
+  if(!url)return;
+  var subject=legacy?'待機予定':'ほかの話し手の待機予定';
+  var unavailable=subject+'を取得できません。時間をおいてお試しください。';
+  if(!/^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(url)||
+    !/^[a-z0-9_-]{1,32}$/.test(segment)){
+    status.textContent=unavailable;
+    return;
+  }
+  var legacyNo=legacy?legacy.dataset.counselorId:'';
+  var realtime=legacy&&legacy.querySelector('.realtime-status');
+  var realtimeHome=realtime&&realtime.parentNode;
+  if(legacy)delete legacy.dataset.counselorId; // Let the existing realtime script find the visible card.
+  status.textContent=subject+'を確認しています。';
   var requestId=0;
   var suspended=!!document.hidden;
   var expiryTimer=null;
@@ -150,6 +168,7 @@
     audio.controls=true;audio.playsInline=true;audio.preload='none';audio.src=voice;
     audioBlock.appendChild(audio);card.appendChild(audioBlock);}
     var schedule=element('div','schedule');
+    if(person.consultantNo===legacyNo&&realtime)schedule.appendChild(realtime);
     var title=element('div','schedule-head');appendText(title,'b','','今週・来週の待機予定（日本時間）');schedule.appendChild(title);
     var ul=element('ul','schedule-list');
     slots.forEach(function(s){appendText(ul,'li','',slotLabel(s));});
@@ -177,10 +196,17 @@
       action.href=checkout;action.target='_blank';action.rel='noopener noreferrer';
     }
     appendText(purchase,'p','purchase-note','料金と利用条件は、購入画面でご確認ください。');
+    if(legacy&&person.consultantNo===legacyNo){
+      legacy.querySelectorAll('.fee-note, .purchase-legal').forEach(function(note){
+        purchase.appendChild(note.cloneNode(true));
+      });
+    }
     card.appendChild(purchase);
     return card;
   }
   function clearDynamic(){
+    // Keep the original IDs available to the existing LINE WORKS status renderer.
+    if(realtimeHome&&realtime.parentNode!==realtimeHome)realtimeHome.prepend(realtime);
     container.querySelectorAll('[data-catalog-generated="true"]').forEach(function(n){n.remove();});
   }
   function forgetDynamic(){
@@ -195,7 +221,7 @@
       ||!Number.isFinite(Date.parse(data.refreshedAt))
       ||Math.abs(now-Date.parse(data.refreshedAt))>=maxAge
       ||(deadline!==undefined&&deadline<=now)){
-      status.textContent='ほかの話し手の予定を取得できません。時間をおいてお試しください。';
+      status.textContent=unavailable;
       return;
     }
     // A pending request must not extend the life of an older snapshot.
@@ -214,7 +240,7 @@
       }
     });
     container.appendChild(fragment);
-    status.textContent=added?'':'現在、ほかの話し手の待機予定はありません。';
+    status.textContent=added?'':'現在、'+subject+'はありません。';
     // Expire ended slots and stale purchasing even without a network response.
     expiryTimer=setTimeout(function(){render(data,deadline);},Math.max(1,nextExpiry-now));
   }
@@ -248,14 +274,14 @@
     var seq=++requestId;
     jsonp().then(function(data){if(seq===requestId&&!suspended&&!document.hidden)render(data);},function(){
       if(seq!==requestId||suspended||document.hidden)return;
-      forgetDynamic();status.textContent='ほかの話し手の予定を取得できません。時間をおいてお試しください。';
+      forgetDynamic();status.textContent=unavailable;
     });
   }
   function suspend(){
     suspended=true;
     ++requestId; // Invalidate responses started before hiding or leaving.
     forgetDynamic();
-    status.textContent='ほかの話し手の待機予定を確認しています。';
+    status.textContent=subject+'を確認しています。';
   }
   function resume(){
     if(document.hidden||!suspended)return;

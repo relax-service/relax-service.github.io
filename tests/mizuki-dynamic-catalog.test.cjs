@@ -12,6 +12,8 @@ assert.equal((html.match(/href="https:\/\/buy\.stripe\.com\//g)||[]).length,3,'U
 assert.ok(html.includes('id="initial-ticket-form"'));
 assert.ok(html.includes('data-consultant-no="0000-3"'));
 assert.ok(html.includes('id="dynamic-catalog-status"'));
+assert.match(html,/data-catalog-legacy hidden>/,'no legacy purchase links before configuration loads');
+assert.match(html,/data-catalog-legacy-rates hidden>/);
 assert.ok(html.includes('/story/mizuki/counselor-catalog.js'));
 assert.match(config,/catalog:\s*\{\s*statusUrl: ''/,'catalog endpoint disabled until GAS company QA');
 
@@ -19,18 +21,33 @@ class Element {
   constructor(tag) {this.tag=tag;this.children=[];this.dataset={};this.style={};this.attrs={};this.className='';this.textContent='';this.parent=null;this.src='';}
   appendChild(node){
     if(node.tag==='fragment'){for(const child of [...node.children])this.appendChild(child);node.children=[];return node;}
+    node.remove();
     node.parent=this;this.children.push(node);return node;
   }
+  get parentNode(){return this.parent;}
+  prepend(node){this.appendChild(node);this.children.unshift(this.children.pop());}
+  cloneNode(){const copy=new Element(this.tag);copy.className=this.className;copy.textContent=this.textContent;return copy;}
   setAttribute(k,v){this.attrs[k]=v;if(k==='data-catalog-generated')this.dataset.catalogGenerated=v;}
   remove(){if(!this.parent)return;const siblings=this.parent.children;const pos=siblings.indexOf(this);if(pos>=0)siblings.splice(pos,1);this.parent=null;}
+  querySelector(selector){
+    if(selector==='[data-catalog-legacy]')return this.children.find(x=>Object.hasOwn(x.attrs,'data-catalog-legacy'));
+    if(selector==='.realtime-status')return this.children.flatMap(x=>x.children).find(x=>x.className==='realtime-status');
+    throw Error('Unsupported mock selector: '+selector);
+  }
   querySelectorAll(selector){
     if(selector==='[data-catalog-generated="true"]')return this.children.filter(x=>x.dataset.catalogGenerated==='true');
     if(selector==='.person[data-counselor-id]')return this.children.filter(x=>x.className==='person'&&x.dataset.counselorId);
+    if(selector==='.fee-note, .purchase-legal')return this.children.filter(x=>['fee-note','purchase-legal'].includes(x.className));
     throw Error('Unsupported mock selector: '+selector);
   }
 }
 const container=new Element('div');
 const umetsu=new Element('article');umetsu.className='person';umetsu.dataset.counselorId='0000-3';container.appendChild(umetsu);
+const legacyRates=new Element('p');
+const realtimeHome=umetsu.appendChild(new Element('div'));
+const realtime=realtimeHome.appendChild(new Element('div'));realtime.className='realtime-status';
+umetsu.appendChild(new Element('div')).className='purchase-legal';
+umetsu.setAttribute('data-catalog-legacy','');umetsu.hidden=true;legacyRates.hidden=true;
 const status=new Element('p');
 const window={LP_CONFIG:{catalog:{statusUrl:'https://script.google.com/macros/s/MockQA123/exec',segment:'mizuki'}},addEventListener:()=>{}};
 let nextRefresh=null;
@@ -45,7 +62,7 @@ head.appendChild=function(tag){
   return tag;
 };
 const document={
-  querySelector:q=>q==='#people .counselors'?container:null,
+  querySelector:q=>q==='#people .counselors'?container:q==='[data-catalog-legacy-rates]'?legacyRates:null,
   getElementById:id=>id==='dynamic-catalog-status'?status:null,
   createElement:tag=>new Element(tag),
   createDocumentFragment:()=>new Element('fragment'),
@@ -76,16 +93,20 @@ async function settle(){await new Promise(resolve=>setImmediate(resolve));}
 const dynamic=()=>container.children.filter(x=>x.dataset.catalogGenerated==='true');
 (async()=>{
  await settle();
- assert.equal(dynamic().length,1,'only Oohira dynamic, Umetsu never duplicated');
- assert.equal(container.children[0],umetsu,'legacy Umetsu stays');
- assert.equal(dynamic()[0].dataset.counselorId,'0099');
+ assert.deepEqual(dynamic().map(x=>x.dataset.counselorId),['0000-3','0099']);
+ assert.equal(umetsu.hidden,true,'legacy purchase never appears in common mode');
+ assert.equal(legacyRates.hidden,true,'old fixed prices stay hidden');
+ assert.equal(umetsu.dataset.counselorId,undefined,'realtime selector can only find the new card');
+ assert.ok(descendants(dynamic()[0]).includes(realtime),'the same realtime node follows the new card');
+ assert.ok(descendants(dynamic()[0]).some(x=>x.className==='purchase-legal'));
+ assert.ok(descendants(dynamic()[0]).some(x=>x.className==='person-name'&&x.textContent===umetsuInMaster.displayName));
 
  third.checkoutUrl='https://buy.stripe.com/liveCheckout123';
  payload=asData([umetsuInMaster,ohira,third]);
  nextRefresh();await settle();
- assert.equal(dynamic().length,2,'3rd member added by data only; no code changes');
- assert.deepEqual(dynamic().map(x=>x.dataset.counselorId),['0099','0111']);
- assert.equal(container.children[0],umetsu);
+ assert.equal(dynamic().length,3,'3rd member added by data only; no code changes');
+ assert.deepEqual(dynamic().map(x=>x.dataset.counselorId),['0000-3','0099','0111']);
+ assert.ok(descendants(dynamic()[0]).includes(realtime),'refresh keeps realtime status attached to the same counselor');
  function descendants(node){return node.children.flatMap(x=>[x,...descendants(x)]);}
  let thirdCard=dynamic().find(x=>x.dataset.counselorId==='0111');
  let buttons=descendants(thirdCard).filter(x=>x.className==='cta');
@@ -133,10 +154,13 @@ const dynamic=()=>container.children.filter(x=>x.dataset.catalogGenerated==='tru
  zero.slots=[];
  payload=asData([zero]);nextRefresh();await settle();
  assert.equal(dynamic().length,0,'no future waiting slot => no checkout card');
+ assert.equal(realtime.parentNode,realtimeHome,'realtime status stays available for future rendering');
+ assert.equal(umetsu.hidden,true,'empty catalog does not restore fixed links');
 
  payload=asData([ohira],false);nextRefresh();await settle();
  assert.equal(dynamic().length,0,'backend failure removes purchase cards');
  assert.match(status.textContent,/取得できません/);
+ assert.equal(umetsu.hidden,true,'failed catalog does not restore fixed links');
 
  payload=asData([ohira]);payload.refreshedAt=new Date(Date.now()-6*60000).toISOString();
  nextRefresh();await settle();
@@ -144,6 +168,18 @@ const dynamic=()=>container.children.filter(x=>x.dataset.catalogGenerated==='tru
 
  payload=asData([ohira]);nextRefresh();await settle();
  assert.equal(dynamic().length,1,'fresh recovery');
- console.log('MIZUKI_DYNAMIC_CATALOG_QA_PASS: zero-code third member, rejected false payments, no-slot stop, recovery; legacy Umetsu untouched');
+ umetsu.dataset.counselorId='0000-3';
+ const verifyDisconnected=cfg=>{
+   umetsu.hidden=true;legacyRates.hidden=true;
+   const inactive={LP_CONFIG:{catalog:cfg},setInterval:()=>assert.fail('disabled catalog requested polling')};
+   vm.runInNewContext(source,{...ctx,window:inactive});
+ };
+ verifyDisconnected({});
+ assert.equal(umetsu.hidden,true,'missing configuration does not expose fixed links');
+ verifyDisconnected({statusUrl:''});
+ assert.equal(umetsu.hidden,false,'the disconnected page keeps its existing card');
+ assert.equal(legacyRates.hidden,false);
+ assert.equal(umetsu.dataset.counselorId,'0000-3');
+ console.log('MIZUKI_DYNAMIC_CATALOG_QA_PASS: all approved members, legacy cutover, no-slot stop, recovery');
 })().catch(e=>{console.error(e);process.exitCode=1;});
 

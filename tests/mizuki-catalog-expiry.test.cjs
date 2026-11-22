@@ -8,6 +8,7 @@ class Element{
  appendChild(n){if(n.tag==='fragment'){for(const c of [...n.children])this.appendChild(c);return n;}n.parent=this;this.children.push(n);return n;}
  setAttribute(k,v){if(k==='data-catalog-generated')this.dataset.catalogGenerated=v;}
  remove(){if(this.parent)this.parent.children=this.parent.children.filter(c=>c!==this);}
+ querySelector(s){return s==='[data-catalog-legacy]'?this.children.find(c=>c.hidden):null;}
  querySelectorAll(s){return this.children.filter(c=>s.startsWith('[data-catalog-generated')?c.dataset.catalogGenerated==='true':c.className==='person'&&c.dataset.counselorId);}
 }
 const settle=()=>new Promise(r=>setImmediate(r));
@@ -15,10 +16,10 @@ function fixture(initialNow='2026-10-24T12:00:00Z',initiallyHidden=false){
  let now=Date.parse(initialNow),serial=0,refresh;
  const timers=new Map(),requests=[],listeners={};
  const container=new Element('div'),legacy=new Element('article'),status=new Element('p');
- legacy.className='person';legacy.dataset.counselorId='0000-3';container.appendChild(legacy);
+ legacy.className='person';legacy.dataset.counselorId='0000-3';legacy.hidden=true;container.appendChild(legacy);
  const window={LP_CONFIG:{catalog:{statusUrl:'https://script.google.com/macros/s/MockQA123/exec',segment:'mizuki'}},setInterval:fn=>{refresh=fn;},addEventListener:(k,fn)=>listeners[k]=fn};
  const head=new Element('head');head.appendChild=n=>{Element.prototype.appendChild.call(head,n);requests.push(new URL(n.src).searchParams.get('callback'));return n;};
- const document={head,hidden:initiallyHidden,querySelector:()=>container,getElementById:()=>status,createElement:t=>new Element(t),createDocumentFragment:()=>new Element('fragment'),addEventListener:(k,fn)=>listeners[k]=fn};
+ const document={head,hidden:initiallyHidden,querySelector:s=>s==='#people .counselors'?container:null,getElementById:()=>status,createElement:t=>new Element(t),createDocumentFragment:()=>new Element('fragment'),addEventListener:(k,fn)=>listeners[k]=fn};
  class ClockDate extends Date{static now(){return now;}}
  const ctx={document,window,URL,Intl,Date:ClockDate,Math,Promise,Set,Number,console,
   setTimeout:(fn,ms)=>{timers.set(++serial,{at:now+ms,fn});return serial;},clearTimeout:id=>timers.delete(id)};
@@ -32,7 +33,7 @@ function fixture(initialNow='2026-10-24T12:00:00Z',initiallyHidden=false){
   resume:async ms=>{now+=ms;document.hidden=false;listeners.visibilitychange();await settle();},
   visibility:async hidden=>{document.hidden=hidden;listeners.visibilitychange();await settle();},
   lifecycle:async(k,e={})=>{if(listeners[k])listeners[k](e);await settle();},
-  assertLegacy:()=>assert.equal(container.children[0],legacy)};
+  assertLegacy:()=>{assert.equal(container.children[0],legacy);assert.equal(legacy.hidden,true);}};
 }
 const descendants=n=>n.children.flatMap(c=>[c,...descendants(c)]);
 const cases=[];const test=(name,fn)=>cases.push([name,fn]);

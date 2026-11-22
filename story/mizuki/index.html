@@ -44,6 +44,7 @@
 .footer-links a{margin:0 6px}
 @media(max-width:680px){.pattern-flow{grid-template-columns:1fr}}
 @media(max-width:380px){.ticket-options{gap:6px}.ticket-options .cta{min-height:60px;padding:9px 3px}.ticket-options .cta span{font-size:15px}.ticket-options .cta small{font-size:11px}}
+[data-catalog-legacy][hidden],[data-catalog-legacy-rates][hidden],[data-catalog-generated] .realtime-status:not(.is-online){display:none}
 </style>
 <script>
 window.RELAX_LP_ANALYTICS={lp_id:"LP001",scenario:"mizuki",lp_version:"20261002a"};
@@ -157,7 +158,7 @@ window.RELAX_LP_ANALYTICS={lp_id:"LP001",scenario:"mizuki",lp_version:"20261002a
 <div class="kicker">話せる人</div><h2>待機予定を見て、話しやすそうな人を選べます。</h2>
 <p class="muted">待機予定を確認してから、ご希望の時間をお選びください。</p>
 <div class="counselors">
-<article class="person" data-counselor-id="0000-3"><div class="person-top"><div class="avatar"><img alt="梅津 靖裕" src="/assets/images/umetsu.png"/></div><div><div class="person-name">梅津 靖裕</div><div class="meta">50代男性｜話し相手</div></div></div><p class="one-line">どんなことでもお気軽にお電話ください。いつでもお待ちしています。</p><div class="tags"><span class="tag">人間関係</span><span class="tag">仕事</span><span class="tag">悩み全般</span></div><div class="schedule" id="realtime-schedule-0000-3"><div aria-live="polite" class="realtime-status" id="realtime-status-0000-3"><div class="realtime-status-label" id="realtime-label-0000-3">待機予定</div><div class="realtime-status-time" id="realtime-time-0000-3">待機予定を読み込み中…</div></div><div class="schedule-head"><b>今後1週間の予定</b></div><ul class="schedule-list" id="realtime-week-0000-3"><li>待機予定を読み込み中…</li></ul></div>
+<article class="person" data-counselor-id="0000-3" data-catalog-legacy hidden><div class="person-top"><div class="avatar"><img alt="梅津 靖裕" src="/assets/images/umetsu.png"/></div><div><div class="person-name">梅津 靖裕</div><div class="meta">50代男性｜話し相手</div></div></div><p class="one-line">どんなことでもお気軽にお電話ください。いつでもお待ちしています。</p><div class="tags"><span class="tag">人間関係</span><span class="tag">仕事</span><span class="tag">悩み全般</span></div><div class="schedule" id="realtime-schedule-0000-3"><div aria-live="polite" class="realtime-status" id="realtime-status-0000-3"><div class="realtime-status-label" id="realtime-label-0000-3">待機予定</div><div class="realtime-status-time" id="realtime-time-0000-3">待機予定を読み込み中…</div></div><div class="schedule-head"><b>今後1週間の予定</b></div><ul class="schedule-list" id="realtime-week-0000-3"><li>待機予定を読み込み中…</li></ul></div>
 <div class="purchase-block">
 <div class="purchase-label">ご利用時間を選ぶ</div>
 <form class="first-ticket-form" id="initial-ticket-form" data-initial-checkout data-consultant-no="0000-3" data-lp-id="LP001" data-action-url="https://script.google.com/macros/s/AKfycbyuumB90EbJS9sesozUegcU6GgNjyPPmqKbL3ztT37lqw7tOjkDwL4-ysuvNX4xsSWS6w/exec" novalidate>
@@ -191,7 +192,7 @@ window.RELAX_LP_ANALYTICS={lp_id:"LP001",scenario:"mizuki",lp_version:"20261002a
 <details class="faq-item"><summary>STORESで初回割引を使ったことがあります</summary><div class="faq-answer">Stripe移行後は、相談員ごとに初回30分をご利用いただけます。電話番号で対象確認後、そのままStripeへ進みます。</div></details>
 </div>
 </div></section>
-<section><div class="pad"><div class="kicker">料金</div><h2>料金は話す人によって異なります。</h2><div class="pricebox"><p><b>梅津さん（話し相手）</b><br/>初回30分 1,000円（対象確認あり）<br/>通常30分 3,000円／60分 6,000円／90分 9,000円</p><p>ほかの話し手の料金と購入方法は、それぞれの紹介欄に表示します。</p></div><div class="final-cta"><a class="cta" href="#people">話す人を選ぶ</a></div></div></section>
+<section><div class="pad"><div class="kicker">料金</div><h2>料金は話す人によって異なります。</h2><div class="pricebox"><p data-catalog-legacy-rates hidden><b>梅津さん（話し相手）</b><br/>初回30分 1,000円（対象確認あり）<br/>通常30分 3,000円／60分 6,000円／90分 9,000円</p><p>料金と購入方法は、各相談員の紹介欄に表示します。</p></div><div class="final-cta"><a class="cta" href="#people">話す人を選ぶ</a></div></div></section>
 </main>
 <footer class="footer">
 <div>18歳以上｜© Relax Service / An Funny Project LLC</div>
@@ -202,6 +203,6 @@ window.RELAX_LP_ANALYTICS={lp_id:"LP001",scenario:"mizuki",lp_version:"20261002a
 <script src="/lp001/app.js?v=20261031a" defer></script>
 <script src="/assets/js/payment-policy.js?v=20261002a" defer></script>
 <script src="/assets/js/initial-checkout.js?v=20260924d" defer></script>
-<script src="/story/mizuki/counselor-catalog.js?v=20261121a" defer></script>
+<script src="/story/mizuki/counselor-catalog.js?v=20261123a" defer></script>
 </body>
 </html>
