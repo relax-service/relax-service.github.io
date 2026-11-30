@@ -18,6 +18,19 @@
     }catch(_){return false}
   }
 
+  function isCheckoutReply(source,frameWindow){
+    // Apps Script HTMLService can post from an iframe nested inside the target frame.
+    try{
+      while(source&&source!==window){
+        if(source===frameWindow)return true;
+        const parent=source.parent;
+        if(parent===source)return false;
+        source=parent;
+      }
+    }catch(_){}
+    return false;
+  }
+
   function setup(form,index){
     const phone=form.querySelector("[data-initial-phone]");
     const submit=form.querySelector("[data-initial-submit]");
@@ -27,17 +40,27 @@
     const lpId=form.getAttribute("data-lp-id")||"";
     if(!phone||!submit||!status||!actionUrl||!consultantNo||!lpId)return;
 
-    const frame=document.createElement("iframe");
-    const frameName="stripe-gate-frame-"+index+"-"+Date.now();
-    frame.name=frameName;
-    frame.title="初回購入確認";
-    frame.className="gate-frame";
-    document.body.appendChild(frame);
+    const timeoutMs=20000;
+    let pending=null;
+    let sequence=0;
 
-    let timer=null;
+    function finishAttempt(attempt){
+      if(pending!==attempt)return false;
+      pending=null;
+      clearTimeout(attempt.timer);
+      attempt.frame.remove();
+      return true;
+    }
+
+    function expireAttempt(attempt){
+      if(!finishAttempt(attempt))return;
+      submit.disabled=false;
+      status.textContent="確認に時間がかかっています。もう一度お試しください。";
+    }
 
     form.addEventListener("submit",function(e){
       e.preventDefault();
+      if(pending||submit.disabled)return;
       const normalized=normalizePhone(phone.value);
       if(!normalized){
         status.textContent="電話番号をご確認ください。";
@@ -45,10 +68,16 @@
         return;
       }
 
+      const frame=document.createElement("iframe");
+      frame.name="stripe-gate-frame-"+index+"-"+(++sequence);
+      frame.title="初回購入確認";
+      frame.className="gate-frame";
+      document.body.appendChild(frame);
+
       const post=document.createElement("form");
       post.method="post";
       post.action=actionUrl;
-      post.target=frameName;
+      post.target=frame.name;
       post.hidden=true;
       [
         ["action","promo"],
@@ -68,20 +97,23 @@
 
       submit.disabled=true;
       status.textContent="初回対象を確認しています…";
-      clearTimeout(timer);
-      timer=setTimeout(function(){
-        submit.disabled=false;
-        status.textContent="確認に時間がかかっています。もう一度お試しください。";
-      },20000);
+      const attempt={frame,deadline:Date.now()+timeoutMs,timer:null};
+      pending=attempt;
+      attempt.timer=setTimeout(function(){expireAttempt(attempt);},timeoutMs);
       post.submit();
       setTimeout(function(){post.remove();},1000);
     });
 
     window.addEventListener("message",function(e){
-      if(!trustedOrigin(e.origin))return;
+      const attempt=pending;
+      if(!attempt||!trustedOrigin(e.origin))return;
       const data=e.data||{};
-      if(data.source!=="relax-stripe-gas")return;
-      clearTimeout(timer);
+      if(data.source!=="relax-stripe-gas"||!isCheckoutReply(e.source,attempt.frame.contentWindow))return;
+      if(Date.now()>=attempt.deadline){
+        expireAttempt(attempt);
+        return;
+      }
+      finishAttempt(attempt);
 
       let stripeUrlOk=false;
       if(data.ok&&typeof data.checkoutUrl==="string"){

@@ -4,6 +4,8 @@ on:
     paths:
       - 'story/mizuki/index.html'
       - 'story/mizuki/counselor-catalog.js'
+      - 'assets/js/initial-checkout.js'
+      - 'tests/mizuki-initial-checkout-attempt.test.cjs'
       - 'lp001/lp-config.js'
       - 'lp001/app.js'
       - 'tests/mizuki-status-transport.test.cjs'
@@ -35,6 +37,7 @@ jobs:
           node --check story/mizuki/counselor-catalog.js
           node --check lp001/app.js
           node tests/mizuki-status-transport.test.cjs
+          node tests/mizuki-initial-checkout-attempt.test.cjs
           node --check tests/mizuki-dynamic-catalog.test.cjs
           node tests/mizuki-dynamic-catalog.test.cjs
           node tests/mizuki-catalog-expiry.test.cjs
