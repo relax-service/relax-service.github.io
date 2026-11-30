@@ -28,6 +28,8 @@
     return;
   }
   var legacyNo=legacy?legacy.dataset.counselorId:'';
+  var initialForm=legacy&&legacy.querySelector('[data-initial-checkout]');
+  var initialFormHome=initialForm&&initialForm.parentNode;
   var realtime=legacy&&legacy.querySelector('.realtime-status');
   var realtimeHome=realtime&&realtime.parentNode;
   if(legacy)delete legacy.dataset.counselorId; // Let the existing realtime script find the visible card.
@@ -84,7 +86,7 @@
         u.searchParams.get('action')!=='promo'||u.searchParams.get('consultant_no')!==person.consultantNo||
         !/^[A-Za-z0-9_-]{1,64}$/.test(u.searchParams.get('lp_id')||'')||
         Array.from(u.searchParams.keys()).sort().join(',')!=='action,consultant_no,lp_id')return null;
-      return {url:u.href,amount:offer.amountJpy};
+      return {url:u.href,amount:offer.amountJpy,endpoint:u.origin+u.pathname,lpId:u.searchParams.get('lp_id')};
     }catch(e){return null;}
   }
   function mediaAllowed(src,type){
@@ -183,11 +185,17 @@
     appendText(purchase,'div','purchase-label','お話する時間を選ぶ');
     appendText(purchase,'p','purchase-note','料金：1分'+rate.toLocaleString('ja-JP')+'円（30分'+(rate*30).toLocaleString('ja-JP')+'円）');
     if(menu){
+      if(initial&&person.consultantNo===legacyNo&&initialForm&&
+        initialForm.dataset.consultantNo===legacyNo&&initialForm.dataset.actionUrl===initial.endpoint&&
+        initialForm.dataset.lpId===initial.lpId&&Number(initialForm.dataset.initialAmount)===initial.amount){
+        // Reuse the bound form so refreshes retain the typed phone and submit handler.
+        purchase.appendChild(initialForm);
+      }
       menu.forEach(function(t){
         var action=appendText(purchase,'a','cta',t.duration+'分 '+t.amount.toLocaleString('ja-JP')+'円');
         action.href=t.url;action.target='_blank';action.rel='noopener noreferrer';
       });
-      if(initial){
+      if(initial&&person.consultantNo!==legacyNo){
         var gate=appendText(purchase,'a','profile-link','初回30分 '+initial.amount.toLocaleString('ja-JP')+'円の対象確認へ');
         gate.href=initial.url;gate.target='_blank';gate.rel='noopener noreferrer';
       }
@@ -205,6 +213,7 @@
     return card;
   }
   function clearDynamic(){
+    if(initialFormHome&&initialForm.parentNode!==initialFormHome)initialFormHome.appendChild(initialForm);
     // Keep the original IDs available to the existing LINE WORKS status renderer.
     if(realtimeHome&&realtime.parentNode!==realtimeHome)realtimeHome.prepend(realtime);
     container.querySelectorAll('[data-catalog-generated="true"]').forEach(function(n){n.remove();});
@@ -215,6 +224,8 @@
   }
   function render(data,deadline){
     var now=Date.now();
+    var activeElement=document.activeElement;
+    var initialFocus=initialForm&&activeElement&&initialForm.contains(activeElement)?activeElement:null;
     forgetDynamic();
     if(!data||data.schema!=='relax-public-catalog-v1'||data.ok!==true||data.segment!==segment
       ||!Array.isArray(data.counselors)||data.counselors.length>100
@@ -240,6 +251,7 @@
       }
     });
     container.appendChild(fragment);
+    if(initialFocus&&initialForm.parentNode!==initialFormHome)initialFocus.focus({preventScroll:true});
     status.textContent=added?'':'現在、'+subject+'はありません。';
     // Expire ended slots and stale purchasing even without a network response.
     expiryTimer=setTimeout(function(){render(data,deadline);},Math.max(1,nextExpiry-now));

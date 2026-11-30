@@ -10,6 +10,7 @@ const source=fs.readFileSync('story/mizuki/counselor-catalog.js','utf8');
 assert.equal((html.match(/data-counselor-id="0000-3"/g)||[]).length,1);
 assert.equal((html.match(/href="https:\/\/buy\.stripe\.com\//g)||[]).length,3,'Umetsu production Stripe unchanged');
 assert.ok(html.includes('id="initial-ticket-form"'));
+assert.ok(html.includes('data-initial-amount="1000"'));
 assert.ok(html.includes('data-consultant-no="0000-3"'));
 assert.ok(html.includes('id="dynamic-catalog-status"'));
 assert.match(html,/data-catalog-legacy hidden>/,'no legacy purchase links before configuration loads');
@@ -25,12 +26,14 @@ class Element {
     node.parent=this;this.children.push(node);return node;
   }
   get parentNode(){return this.parent;}
+  contains(node){return this===node||this.children.some(child=>child.contains(node));}
   prepend(node){this.appendChild(node);this.children.unshift(this.children.pop());}
   cloneNode(){const copy=new Element(this.tag);copy.className=this.className;copy.textContent=this.textContent;return copy;}
   setAttribute(k,v){this.attrs[k]=v;if(k==='data-catalog-generated')this.dataset.catalogGenerated=v;}
   remove(){if(!this.parent)return;const siblings=this.parent.children;const pos=siblings.indexOf(this);if(pos>=0)siblings.splice(pos,1);this.parent=null;}
   querySelector(selector){
     if(selector==='[data-catalog-legacy]')return this.children.find(x=>Object.hasOwn(x.attrs,'data-catalog-legacy'));
+    if(selector==='[data-initial-checkout]')return this.children.flatMap(x=>x.children).find(x=>Object.hasOwn(x.attrs,'data-initial-checkout'));
     if(selector==='.realtime-status')return this.children.flatMap(x=>x.children).find(x=>x.className==='realtime-status');
     throw Error('Unsupported mock selector: '+selector);
   }
@@ -47,6 +50,12 @@ const legacyRates=new Element('p');
 const realtimeHome=umetsu.appendChild(new Element('div'));
 const realtime=realtimeHome.appendChild(new Element('div'));realtime.className='realtime-status';
 umetsu.appendChild(new Element('div')).className='purchase-legal';
+const initialFormHome=umetsu.appendChild(new Element('div'));
+const initialForm=initialFormHome.appendChild(new Element('form'));
+initialForm.setAttribute('data-initial-checkout','');
+Object.assign(initialForm.dataset,{consultantNo:'0000-3',actionUrl:'https://script.google.com/macros/s/MockQA123/exec',lpId:'LP001',initialAmount:'1000'});
+const phone=initialForm.appendChild(new Element('input'));
+phone.value='PRIVATE_PHONE_MARKER';
 umetsu.setAttribute('data-catalog-legacy','');umetsu.hidden=true;legacyRates.hidden=true;
 const status=new Element('p');
 const window={LP_CONFIG:{catalog:{statusUrl:'https://script.google.com/macros/s/MockQA123/exec',segment:'mizuki'}},addEventListener:()=>{}};
@@ -100,6 +109,37 @@ const dynamic=()=>container.children.filter(x=>x.dataset.catalogGenerated==='tru
  assert.ok(descendants(dynamic()[0]).includes(realtime),'the same realtime node follows the new card');
  assert.ok(descendants(dynamic()[0]).some(x=>x.className==='purchase-legal'));
  assert.ok(descendants(dynamic()[0]).some(x=>x.className==='person-name'&&x.textContent===umetsuInMaster.displayName));
+
+ const initialLegacy=JSON.parse(JSON.stringify(umetsuInMaster));
+ initialLegacy.initialOffer={durationMinutes:30,amountJpy:1000,
+   eligibilityUrl:initialForm.dataset.actionUrl+'?action=promo&consultant_no=0000-3&lp_id=LP001'};
+ payload=asData([initialLegacy]);nextRefresh();await settle();
+ assert.ok(descendants(dynamic()[0]).includes(initialForm),'matching initial offer stays inside the LP');
+ assert.ok(!descendants(dynamic()[0]).some(x=>x.textContent.includes('対象確認へ')));
+ assert.equal(descendants(dynamic()[0]).filter(x=>x.className==='cta').length,3);
+ document.activeElement=phone;
+ let phoneRefocused=0;
+ phone.focus=()=>{phoneRefocused++;};
+ nextRefresh();await settle();
+ assert.ok(descendants(dynamic()[0]).includes(initialForm),'a refresh reuses the bound form');
+ assert.equal(phone.value,'PRIVATE_PHONE_MARKER');
+ assert.equal(phoneRefocused,1);
+ document.activeElement=null;
+ for(const changedOffer of [
+   {...initialLegacy.initialOffer,eligibilityUrl:initialLegacy.initialOffer.eligibilityUrl.replace('MockQA123','DifferentGate')},
+   {...initialLegacy.initialOffer,eligibilityUrl:initialLegacy.initialOffer.eligibilityUrl.replace('LP001','OtherLP')},
+   {...initialLegacy.initialOffer,amountJpy:1200},
+   null
+ ]){
+   payload=asData([{...initialLegacy,initialOffer:changedOffer}]);nextRefresh();await settle();
+   assert.equal(initialForm.parentNode,initialFormHome,'no stale form or alternate destination for the existing offer');
+   assert.equal(descendants(dynamic()[0]).filter(x=>x.className==='cta').length,3);
+ }
+ payload=asData([initialLegacy]);nextRefresh();await settle();
+ assert.ok(descendants(dynamic()[0]).includes(initialForm));
+ payload=asData([]);nextRefresh();await settle();
+ assert.equal(initialForm.parentNode,initialFormHome);
+ assert.equal(dynamic().length,0);
 
  third.checkoutUrl='https://buy.stripe.com/liveCheckout123';
  payload=asData([umetsuInMaster,ohira,third]);
