@@ -38,6 +38,7 @@
   var suspended=!!document.hidden;
   var expiryTimer=null;
   var maxAge=5*60000;
+  var requestBudget=20000;
 
   function linkAllowed(raw,provider){
     if(typeof raw!=='string')return '';
@@ -260,7 +261,7 @@
     return new Promise(function(resolve,reject){
       var cb='__relaxCatalog_'+Date.now()+'_'+Math.random().toString(36).slice(2).replace(/[^a-z0-9]/g,'');
       var tag=document.createElement('script'),done=false;
-      var timeout=setTimeout(function(){finish(new Error('timeout'),undefined,true);},20000);
+      var timeout=setTimeout(function(){finish(new Error('timeout'),undefined,true);},requestBudget);
       function finish(error,data,allowLateResponse){
         if(done)return;done=true;
         clearTimeout(timeout);
@@ -284,10 +285,20 @@
   function refresh(){
     if(suspended||document.hidden)return;
     var seq=++requestId;
-    jsonp().then(function(data){if(seq===requestId&&!suspended&&!document.hidden)render(data);},function(){
-      if(seq!==requestId||suspended||document.hidden)return;
-      forgetDynamic();status.textContent=unavailable;
-    });
+    var started=Date.now();
+    var clock=window.performance;
+    var monotonicStart=clock&&typeof clock.now==='function'?clock.now():null;
+    function current(){return seq===requestId&&!suspended&&!document.hidden;}
+    function failed(){if(current()){forgetDynamic();status.textContent=unavailable;}}
+    jsonp().then(function(data){
+      if(!current())return;
+      // A queued callback can run before an overdue timer. Check again at display time.
+      // Wall time covers device sleep; the monotonic reading covers clock adjustments.
+      var wallAge=Date.now()-started;
+      var elapsed=monotonicStart===null?wallAge:clock.now()-monotonicStart;
+      if(!(wallAge>=0&&wallAge<requestBudget&&elapsed>=0&&elapsed<requestBudget)){failed();return;}
+      render(data);
+    },failed);
   }
   function suspend(){
     suspended=true;

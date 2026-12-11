@@ -12,12 +12,14 @@ class Element{
  querySelectorAll(s){return this.children.filter(c=>s.startsWith('[data-catalog-generated')?c.dataset.catalogGenerated==='true':c.className==='person'&&c.dataset.counselorId);}
 }
 const settle=()=>new Promise(r=>setImmediate(r));
-function fixture(initialNow='2026-10-24T12:00:00Z',initiallyHidden=false){
- let now=Date.parse(initialNow),serial=0,refresh;
+function fixture(initialNow='2026-10-24T12:00:00Z',initiallyHidden=false,withPerformance=true){
+ let now=Date.parse(initialNow),serial=0,refresh,monotonicOffset=0;
+ const initialWall=now;
  const timers=new Map(),requests=[],listeners={};
  const container=new Element('div'),legacy=new Element('article'),status=new Element('p');
  legacy.className='person';legacy.dataset.counselorId='0000-3';legacy.hidden=true;container.appendChild(legacy);
  const window={LP_CONFIG:{catalog:{statusUrl:'https://script.google.com/macros/s/MockQA123/exec',segment:'mizuki'}},setInterval:fn=>{refresh=fn;},addEventListener:(k,fn)=>listeners[k]=fn};
+ if(withPerformance)window.performance={now:()=>now-initialWall+monotonicOffset};
  const head=new Element('head');head.appendChild=n=>{Element.prototype.appendChild.call(head,n);requests.push(new URL(n.src).searchParams.get('callback'));return n;};
  const document={head,hidden:initiallyHidden,querySelector:s=>s==='#people .counselors'?container:null,getElementById:()=>status,createElement:t=>new Element(t),createDocumentFragment:()=>new Element('fragment'),addEventListener:(k,fn)=>listeners[k]=fn};
  class ClockDate extends Date{static now(){return now;}}
@@ -29,7 +31,9 @@ function fixture(initialNow='2026-10-24T12:00:00Z',initiallyHidden=false){
  const reply=async(payload,index=requests.length-1)=>{assert.equal(typeof window[requests[index]],'function');window[requests[index]](payload);await settle();};
  const tick=async ms=>{const end=now+ms;for(;;){const item=[...timers].filter(([,t])=>t.at<=end).sort((a,b)=>a[1].at-b[1].at)[0];if(!item)break;now=item[1].at;timers.delete(item[0]);item[1].fn();await settle();}now=end;};
  const dynamic=()=>container.children.filter(c=>c.dataset.catalogGenerated==='true');
- return {person,data,reply,tick,dynamic,requests,status,callback:i=>window[requests[i]],refresh:()=>refresh(),
+ // Model delayed task dispatch independently of wall-clock adjustments or device sleep.
+ const stall=(wallMs,elapsedMs=wallMs)=>{now+=wallMs;monotonicOffset+=elapsedMs-wallMs;};
+ return {person,data,reply,tick,stall,dynamic,requests,status,callback:i=>window[requests[i]],refresh:()=>refresh(),
   resume:async ms=>{now+=ms;document.hidden=false;listeners.visibilitychange();await settle();},
   visibility:async hidden=>{document.hidden=hidden;listeners.visibilitychange();await settle();},
   lifecycle:async(k,e={})=>{if(listeners[k])listeners[k](e);await settle();},
@@ -96,6 +100,26 @@ test('Sunday to Monday JST shifts the two-week window without cutting a multi-da
  assert.equal(weekend.dynamic().length,0); weekend.assertLegacy();
  await monday.reply(monday.data(p));
  assert.deepEqual(labels(monday),['11/30(月) 00:00〜02:00']); monday.assertLegacy();
+});
+
+for(const [name,wallMs,elapsedMs,withPerformance] of [
+ ['at the exact deadline before the timer task runs',20000,20000,true],
+ ['when the wall clock understates elapsed time',1000,20001,true],
+ ['when the monotonic clock pauses during sleep',20001,1000,true],
+ ['without a performance clock',20001,20001,false],
+ ['when the only clock moves backwards',-1,0,false]
+])test('delayed catalog reply fails closed '+name,async()=>{
+ const f=fixture(undefined,false,withPerformance);
+ await f.reply(f.data(f.person())); assert.equal(f.dynamic().length,1);
+ f.refresh(); f.stall(wallMs,elapsedMs);
+ await f.reply(f.data(f.person()));
+ assert.equal(f.dynamic().length,0); assert.match(f.status.textContent,/取得できません/); f.assertLegacy();
+ f.refresh(); await f.reply(f.data(f.person()));
+ assert.equal(f.dynamic().length,1);
+});
+test('queued timer does not reject an otherwise valid reply before the deadline',async()=>{
+ const f=fixture(); f.stall(19999); await f.reply(f.data(f.person()));
+ assert.equal(f.dynamic().length,1); f.assertLegacy();
 });
 
 const dateCases=[
