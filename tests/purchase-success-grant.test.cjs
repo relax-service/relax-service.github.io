@@ -2,6 +2,7 @@
 // Real page + real v3 client; synthetic DOM/messages only, no HTTP or email.
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 const html=fs.readFileSync('story/purchase-success/index.html','utf8');
+const bridgeName=html.match(/<iframe\b[^>]*\bid="bridge"[^>]*\bname="([^"]+)"/)?.[1];
 const page=[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m=>m[1]).join('\n');
 const client=fs.readFileSync('assets/js/purchase-bridge-grant.js','utf8');
 const sid='cs_live_SyntheticOnly',grant='rv1.1800000000.1800001800.'+'A'.repeat(43)+'.'+'B'.repeat(43);
@@ -13,6 +14,7 @@ function fixture(options={}){
  const el=id=>nodes[id]||(nodes[id]={hidden:id==='success',style:{},innerHTML:'',textContent:'',listeners:{},
   addEventListener(k,fn){this.listeners[k]=fn;},querySelector(){return null;}});
  Object.defineProperty(el('bridge'),'src',{set:v=>gets.push(v)});
+ el('bridge').name=bridgeName;
  const window={RELAX_PURCHASE_BRIDGE_CONFIG:options.config||{mode:'grant',endpointUrl:endpoint},addEventListener:(k,fn)=>listeners[k]=fn};
  if(!options.noAnalytics)window.gtag=(...args)=>analytics.push(args);
  const document={visibilityState:options.hidden?'hidden':'visible',getElementById:el,addEventListener:(k,fn)=>listeners[k]=fn,
@@ -48,6 +50,7 @@ let count=0;function test(name,run){run();count++;console.log('PASS '+name);}
 test('fragment is scrubbed before POST and token is never a GET parameter',()=>{
  const f=fixture();assert.equal(f.location.hash,'');assert.equal(f.location.search,'');assert.equal(f.actions[0],'scrub');
  assert.equal(f.posts.length,1);assert.equal(f.gets.length,0);assert.equal(f.posts[0].url,endpoint);assert.equal(f.posts[0].method,'post');
+ assert(bridgeName);assert.equal(f.posts[0].target,bridgeName);
  assert.equal(f.posts[0].fields.viewer_grant,grant);assert(f.forms.every(x=>x.removed&&x.children.length===0));assert(!Object.hasOwn(f.window,'RELAX_PURCHASE_VIEW_BOOT'));
  assert(html.indexOf('replaceState')<html.indexOf('<script src='));assert.match(html,/name="referrer" content="no-referrer"/);
 });
@@ -55,7 +58,7 @@ test('matching authorized response renders phone and Stripe document',()=>{const
 test('provider failure text is replaced without a phone or purchase event',()=>{const f=fixture();f.reply(undefined,{ok:false,message:'buyer@example.invalid/private'});assert(!f.success());assert(!f.el('error-message').textContent.includes('buyer@'));assert.equal(f.analytics.length,0);});
 test('wrong request, session and protocol cannot render',()=>{for(const patch of [{requestId:'b'.repeat(32)},{sessionId:'cs_live_Other'},{bridgeVersion:2},{ok:'true'}]){const f=fixture();f.reply(undefined,patch);assert(!f.success());}});
 test('untrusted origins cannot render',()=>{for(const origin of ['https://evil.example','https://foo.googleusercontent.com','http://script.google.com','https://script.google.com.evil.example']){const f=fixture();f.reply(undefined,{},origin);assert(!f.success());}});
-test('timeout and explicit retry rotate request id without legacy navigation',()=>{const f=fixture(),old=f.posts[0];f.tick(20000);f.reply(old);assert(!f.success());f.retry();assert.equal(f.posts.length,2);assert.notEqual(f.posts[1].fields.request_id,old.fields.request_id);f.reply(old);assert(!f.success());f.reply();assert(f.success());assert.equal(f.gets.length,0);});
+test('timeout and explicit retry rotate request id without legacy navigation',()=>{const f=fixture(),old=f.posts[0];f.tick(20000);f.reply(old);assert(!f.success());f.retry();assert.equal(f.posts.length,2);assert.equal(f.posts[1].target,bridgeName);assert.notEqual(f.posts[1].fields.request_id,old.fields.request_id);f.reply(old);assert(!f.success());f.reply();assert(f.success());assert.equal(f.gets.length,0);});
 test('hidden/returned page clears private display and verifies afresh',()=>{const f=fixture(),old=f.posts[0];f.reply();f.visibility('hidden');assert(!f.success());assert.equal(f.el('phone-area').innerHTML,'');assert.equal(f.el('documents').innerHTML,'');f.reply(old);assert(!f.success());f.visibility('visible');assert.equal(f.posts.length,2);f.reply(old);assert(!f.success());f.reply();assert(f.success());});
 test('cached restoration cannot reuse a previous success or refund response',()=>{const f=fixture();f.reply();f.lifecycle('pagehide');f.lifecycle('pageshow',{persisted:true});assert.equal(f.posts.length,2);f.reply(undefined,{ok:false});assert(!f.success());assert.equal(f.el('phone-area').innerHTML,'');});
 test('initially hidden page waits before POST',()=>{const f=fixture({hidden:true});assert.equal(f.posts.length,0);f.visibility('visible');assert.equal(f.posts.length,1);});

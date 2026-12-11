@@ -64,7 +64,7 @@ h1{font-size:24px;line-height:1.45;margin:0 0 8px}
 <p class="small">決済自体をもう一度行う必要はありません。</p>
 </section>
 
-<iframe id="bridge" class="bridge" title="決済確認" aria-hidden="true"></iframe>
+<iframe id="bridge" name="relax_purchase_response" class="bridge" title="決済確認" aria-hidden="true"></iframe>
 </main>
 
 <script src="/assets/js/purchase-bridge-config.js?v=20261024a"></script>
@@ -302,7 +302,6 @@ h1{font-size:24px;line-height:1.45;margin:0 0 8px}
       // after submission so the secret is not retained in the DOM.
       let form;
       try{
-        bridge.name="purchase_view_"+request.request_id;
         form=document.createElement("form");form.method="post";form.action=endpoint;
         form.target=bridge.name;form.hidden=true;
         Object.keys(request).forEach(function(key){const input=document.createElement("input");
