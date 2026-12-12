@@ -5,7 +5,7 @@ const vm = require('node:vm');
 
 const source = fs.readFileSync(path.join(__dirname, '../assets/js/initial-checkout.js'), 'utf8');
 
-function fixture() {
+function fixture({guarded=false, policy, rejectMessageListener=false, rejectEndpoint=false} = {}) {
   let now = 100;
   let onMessage;
   let onSubmit;
@@ -16,12 +16,12 @@ function fixture() {
   const posts = [];
   const navigations = [];
   const controls = {
-    '[data-initial-phone]': { value: '090-0000-0000', focus() {} },
-    '[data-initial-submit]': { disabled: false },
+    '[data-initial-phone]': { value: '090-0000-0000', disabled:guarded, dataset:guarded?{initialArmRequired:'1'}:{}, focus() {} },
+    '[data-initial-submit]': { disabled: guarded },
     '[data-initial-status]': { textContent: '' }
   };
   const attributes = {
-    'data-action-url': 'https://script.google.com/macros/s/test/exec',
+    'data-action-url': rejectEndpoint?'https://other.invalid/exec':'https://script.google.com/macros/s/test/exec',
     'data-consultant-no': '0001',
     'data-lp-id': 'test'
   };
@@ -32,7 +32,8 @@ function fixture() {
   };
   const window = {
     location: { origin: 'https://example.test', assign: url => navigations.push(url) },
-    addEventListener: (_, listener) => { onMessage = listener; }
+    RELAX_PAYMENT_POLICY: policy,
+    addEventListener: (_, listener) => { if(rejectMessageListener)throw Error('test listener unavailable'); onMessage = listener; }
   };
   window.parent = window;
   const document = {
@@ -66,11 +67,11 @@ function fixture() {
     },
     clearTimeout(id) { timers.delete(id); }
   });
-  onReady();
+  try{onReady();}catch(err){if(!rejectMessageListener)throw err;}
   return {
     frames, posts, navigations,
-    button: controls['[data-initial-submit]'],
-    submit() { onSubmit({ preventDefault() {} }); },
+    button: controls['[data-initial-submit]'],phone:controls['[data-initial-phone]'],
+    submit() { if(onSubmit)onSubmit({ preventDefault() {} }); },
     reply(replyWindow, ok = true) {
       onMessage({
         origin: 'https://script.googleusercontent.com',
@@ -129,3 +130,23 @@ denied.reply(denied.frames[0].contentWindow, false);
 assert.equal(denied.navigations.length, 0);
 assert.equal(denied.button.disabled, false);
 console.log('initial checkout attempt: timeout, retry, nested reply, delayed timer and denial passed');
+
+const html=fs.readFileSync(path.join(__dirname,'../story/mizuki/index.html'),'utf8');
+assert.match(html,/<input id="initial-phone" data-initial-phone data-initial-arm-required="1" disabled /);
+assert.doesNotMatch(html,/<input id="initial-phone"[^>]*\bname=/);
+assert.match(html,/<button[^>]*id="initial-submit" type="submit" disabled>/);
+for (const options of [{},{policy:{mode:'regular_only'}},{policy:{mode:'invalid'}},
+  {policy:{mode:'initial_discount'},rejectMessageListener:true},
+  {policy:{mode:'initial_discount'},rejectEndpoint:true}]) {
+  const f=fixture({guarded:true,...options});
+  f.submit();
+  assert.equal(f.button.disabled,true);
+  assert.equal(f.phone.disabled,true);
+  assert.equal(f.posts.length,0);
+}
+const armed=fixture({guarded:true,policy:{mode:'initial_discount'}});
+assert.equal(armed.button.disabled,false);
+assert.equal(armed.phone.disabled,false);
+armed.submit();
+assert.equal(armed.posts.length,1);
+console.log('MIZUKI_INITIAL_ARMING_QA_PASS: 5 guarded refusals and one valid synthetic POST');
