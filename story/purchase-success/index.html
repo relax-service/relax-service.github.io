@@ -62,6 +62,7 @@ h1{font-size:24px;line-height:1.45;margin:0 0 8px}
 <p id="error-message">お支払い直後は反映に少し時間がかかる場合があります。</p>
 <button class="btn" type="button" id="retry">もう一度確認する</button>
 <p class="small">決済自体をもう一度行う必要はありません。</p>
+<p class="small" id="grant-support" hidden><a href="https://www.relax-s.com/email/mail/form.html" rel="noreferrer" referrerpolicy="no-referrer">ご利用案内を確認できない場合は運営へお問い合わせください</a></p>
 </section>
 
 <iframe id="bridge" name="relax_purchase_response" class="bridge" title="決済確認" aria-hidden="true"></iframe>
@@ -147,6 +148,7 @@ h1{font-size:24px;line-height:1.45;margin:0 0 8px}
     loading.hidden=true;
     success.hidden=true;
     error.style.display="block";
+    document.getElementById("grant-support").hidden=mode!=="grant";
     if(message) errorMessage.textContent=message;
   }
 

@@ -6,22 +6,26 @@
  */
 (function () {
   'use strict';
-  var cfg=(window.LP_CONFIG && window.LP_CONFIG.catalog)||{};
-  var url=String(cfg.statusUrl||'');
-  var segment=String(cfg.segment||'mizuki');
+  var cfg=window.LP_CONFIG && window.LP_CONFIG.catalog;
+  var htmlMode=document.documentElement.getAttribute('data-mizuki-catalog-mode');
   var container=document.querySelector('#people .counselors');
   var status=document.getElementById('dynamic-catalog-status');
   if(!container||!status)return;
   var legacy=container.querySelector('[data-catalog-legacy]');
   var legacyRates=document.querySelector('[data-catalog-legacy-rates]');
-  if(cfg.statusUrl===''){
-    if(legacy)legacy.hidden=false;
-    if(legacyRates)legacyRates.hidden=false;
-    return;
-  }
-  if(!url)return;
+  // The shipped HTML keeps the existing route visible even with no JS.
+  // An explicitly armed (or unknown) HTML mode hides that route before JS.
+  if(htmlMode==='legacy' && (cfg===undefined || (cfg && cfg.mode==='legacy' && cfg.statusUrl==='')))return;
+  if(legacy)legacy.hidden=true;
+  if(legacyRates)legacyRates.hidden=true;
   var subject=legacy?'待機予定':'ほかの話し手の待機予定';
   var unavailable=subject+'を取得できません。時間をおいてお試しください。';
+  if(htmlMode!=='dynamic' || !cfg || cfg.mode!=='dynamic'){
+    status.textContent=unavailable;
+    return;
+  }
+  var url=typeof cfg.statusUrl==='string'?cfg.statusUrl:'';
+  var segment=typeof cfg.segment==='string'?cfg.segment:'';
   if(!/^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(url)||
     !/^[a-z0-9_-]{1,32}$/.test(segment)){
     status.textContent=unavailable;
