@@ -31,6 +31,7 @@ window.LP_CONFIG = Object.freeze({
   // Intentionally blank until the separate company-owned GAS passes QA.
   // New counselors are registered in the private master, NOT in this file.
   catalog: {
+    mode: 'legacy',
     statusUrl: '',
     segment: 'mizuki'
   },

@@ -40,6 +40,9 @@
     const lpId=form.getAttribute("data-lp-id")||"";
     if(!phone||!submit||!status||!actionUrl||!consultantNo||!lpId)return;
 
+    const armRequired=phone.dataset && phone.dataset.initialArmRequired==="1";
+    if(armRequired && (!window.RELAX_PAYMENT_POLICY || window.RELAX_PAYMENT_POLICY.mode!=="initial_discount" ||
+      !/^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(actionUrl)))return;
     const timeoutMs=20000;
     let pending=null;
     let sequence=0;
@@ -60,7 +63,7 @@
 
     form.addEventListener("submit",function(e){
       e.preventDefault();
-      if(pending||submit.disabled)return;
+      if(pending||submit.disabled||(armRequired&&phone.disabled))return;
       const normalized=normalizePhone(phone.value);
       if(!normalized){
         status.textContent="電話番号をご確認ください。";
@@ -134,6 +137,13 @@
       submit.disabled=false;
       status.textContent=data.message||"確認できませんでした。時間をおいて再度お試しください。";
     });
+    // Keep native submission unavailable unless both listeners were installed.
+    // Other pages keep their existing initialization behavior.
+    if(armRequired){
+      status.textContent="";
+      phone.disabled=false;
+      submit.disabled=false;
+    }
   }
 
   document.addEventListener("DOMContentLoaded",function(){

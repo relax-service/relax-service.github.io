@@ -13,10 +13,12 @@ assert.ok(html.includes('id="initial-ticket-form"'));
 assert.ok(html.includes('data-initial-amount="1000"'));
 assert.ok(html.includes('data-consultant-no="0000-3"'));
 assert.ok(html.includes('id="dynamic-catalog-status"'));
-assert.match(html,/data-catalog-legacy hidden>/,'no legacy purchase links before configuration loads');
-assert.match(html,/data-catalog-legacy-rates hidden>/);
+assert.match(html,/<html lang="ja" data-mizuki-catalog-mode="legacy">/);
+assert.match(html,/data-catalog-legacy>/,'disconnected draft keeps the existing purchase links visible without JS');
+assert.match(html,/data-catalog-legacy-rates>/);
+assert.match(html,/html:not\(\[data-mizuki-catalog-mode="legacy"\]\) \[data-catalog-legacy\]/);
 assert.ok(html.includes('/story/mizuki/counselor-catalog.js'));
-assert.match(config,/catalog:\s*\{\s*statusUrl: ''/,'catalog endpoint disabled until GAS company QA');
+assert.match(config,/catalog:\s*\{\s*mode: 'legacy',\s*statusUrl: ''/,'catalog endpoint disabled until GAS company QA');
 
 class Element {
   constructor(tag) {this.tag=tag;this.children=[];this.dataset={};this.style={};this.attrs={};this.className='';this.textContent='';this.parent=null;this.src='';}
@@ -58,7 +60,7 @@ const phone=initialForm.appendChild(new Element('input'));
 phone.value='PRIVATE_PHONE_MARKER';
 umetsu.setAttribute('data-catalog-legacy','');umetsu.hidden=true;legacyRates.hidden=true;
 const status=new Element('p');
-const window={LP_CONFIG:{catalog:{statusUrl:'https://script.google.com/macros/s/MockQA123/exec',segment:'mizuki'}},addEventListener:()=>{}};
+const window={LP_CONFIG:{catalog:{mode:'dynamic',statusUrl:'https://script.google.com/macros/s/MockQA123/exec',segment:'mizuki'}},addEventListener:()=>{}};
 let nextRefresh=null;
 window.setInterval=(fn,ms)=>{assert.equal(ms,60000);nextRefresh=fn;return 1;};
 let payload={};
@@ -71,6 +73,7 @@ head.appendChild=function(tag){
   return tag;
 };
 const document={
+  documentElement:{getAttribute:()=> 'dynamic'},
   querySelector:q=>q==='#people .counselors'?container:q==='[data-catalog-legacy-rates]'?legacyRates:null,
   getElementById:id=>id==='dynamic-catalog-status'?status:null,
   createElement:tag=>new Element(tag),
@@ -209,16 +212,24 @@ const dynamic=()=>container.children.filter(x=>x.dataset.catalogGenerated==='tru
  payload=asData([ohira]);nextRefresh();await settle();
  assert.equal(dynamic().length,1,'fresh recovery');
  umetsu.dataset.counselorId='0000-3';
- const verifyDisconnected=cfg=>{
-   umetsu.hidden=true;legacyRates.hidden=true;
+ const verifyNoPolling=(htmlMode,cfg,expectedHidden)=>{
+   umetsu.hidden=htmlMode!=='legacy';legacyRates.hidden=umetsu.hidden;
    const inactive={LP_CONFIG:{catalog:cfg},setInterval:()=>assert.fail('disabled catalog requested polling')};
-   vm.runInNewContext(source,{...ctx,window:inactive});
+   const localDocument={...document,documentElement:{getAttribute:()=>htmlMode},head:{appendChild:()=>assert.fail('disarmed request')}};
+   vm.runInNewContext(source,{...ctx,window:inactive,document:localDocument});
+   assert.equal(umetsu.hidden,expectedHidden);
+   assert.equal(legacyRates.hidden,expectedHidden);
  };
- verifyDisconnected({});
- assert.equal(umetsu.hidden,true,'missing configuration does not expose fixed links');
- verifyDisconnected({statusUrl:''});
- assert.equal(umetsu.hidden,false,'the disconnected page keeps its existing card');
- assert.equal(legacyRates.hidden,false);
+ verifyNoPolling('legacy',undefined,false);
+ verifyNoPolling('legacy',{mode:'legacy',statusUrl:''},false);
+ verifyNoPolling('legacy',{mode:'legacy'},true);
+ verifyNoPolling('legacy',{mode:'legacy',statusUrl:'https://script.google.com/macros/s/MockQA123/exec'},true);
+ verifyNoPolling('legacy',{mode:'dynamic',statusUrl:'https://script.google.com/macros/s/MockQA123/exec'},true);
+ verifyNoPolling('dynamic',undefined,true);
+ verifyNoPolling('dynamic',{mode:'legacy',statusUrl:''},true);
+ verifyNoPolling('dynamic',{mode:'dynamic',statusUrl:''},true);
+ verifyNoPolling('dynamic',{mode:'dynamic',statusUrl:'https://other.invalid/exec'},true);
+ verifyNoPolling(null,{mode:'legacy',statusUrl:''},true);
  assert.equal(umetsu.dataset.counselorId,'0000-3');
  console.log('MIZUKI_DYNAMIC_CATALOG_QA_PASS: all approved members, legacy cutover, no-slot stop, recovery');
 })().catch(e=>{console.error(e);process.exitCode=1;});

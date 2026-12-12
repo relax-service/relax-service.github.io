@@ -18,10 +18,10 @@ function fixture(initialNow='2026-10-24T12:00:00Z',initiallyHidden=false,withPer
  const timers=new Map(),requests=[],listeners={};
  const container=new Element('div'),legacy=new Element('article'),status=new Element('p');
  legacy.className='person';legacy.dataset.counselorId='0000-3';legacy.hidden=true;container.appendChild(legacy);
- const window={LP_CONFIG:{catalog:{statusUrl:'https://script.google.com/macros/s/MockQA123/exec',segment:'mizuki'}},setInterval:fn=>{refresh=fn;},addEventListener:(k,fn)=>listeners[k]=fn};
+ const window={LP_CONFIG:{catalog:{mode:'dynamic',statusUrl:'https://script.google.com/macros/s/MockQA123/exec',segment:'mizuki'}},setInterval:fn=>{refresh=fn;},addEventListener:(k,fn)=>listeners[k]=fn};
  if(withPerformance)window.performance={now:()=>now-initialWall+monotonicOffset};
  const head=new Element('head');head.appendChild=n=>{Element.prototype.appendChild.call(head,n);requests.push(new URL(n.src).searchParams.get('callback'));return n;};
- const document={head,hidden:initiallyHidden,querySelector:s=>s==='#people .counselors'?container:null,getElementById:()=>status,createElement:t=>new Element(t),createDocumentFragment:()=>new Element('fragment'),addEventListener:(k,fn)=>listeners[k]=fn};
+ const document={documentElement:{getAttribute:()=> 'dynamic'},head,hidden:initiallyHidden,querySelector:s=>s==='#people .counselors'?container:null,getElementById:()=>status,createElement:t=>new Element(t),createDocumentFragment:()=>new Element('fragment'),addEventListener:(k,fn)=>listeners[k]=fn};
  class ClockDate extends Date{static now(){return now;}}
  const ctx={document,window,URL,Intl,Date:ClockDate,Math,Promise,Set,Number,console,
   setTimeout:(fn,ms)=>{timers.set(++serial,{at:now+ms,fn});return serial;},clearTimeout:id=>timers.delete(id)};

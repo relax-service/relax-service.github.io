@@ -73,4 +73,48 @@ test('submission failure removes controls and shows no phone',()=>{const f=fixtu
 test('analytics and storage never receive the grant or fragment',()=>{const f=fixture({noAnalytics:true});f.reply();assert(f.success());const raw=JSON.stringify(f.window.dataLayer.map(x=>Array.from(x)));assert(!raw.includes(grant));assert(!raw.includes('view_grant'));assert(!raw.includes('cs_live_'));assert(!JSON.stringify([...f.storage]).includes(grant));});
 test('private/unrecognized response fields are discarded and HTML/URLs are inert',()=>{const f=fixture();f.reply(undefined,{counselorName:'<img onerror="bad">',receiptUrl:'javascript:bad',email:'buyer@example.invalid',viewer_grant:grant});assert(f.success());assert.doesNotMatch(f.el('ticket-card').innerHTML,/<img/);assert.doesNotMatch(f.el('documents').innerHTML,/href=/);assert(!JSON.stringify(f.analytics).includes('buyer@'));});
 test('reused request id on return fails closed',()=>{const f=fixture({crypto:{getRandomValues(a){a.fill(1);}}});f.reply();f.lifecycle('pagehide');f.lifecycle('pageshow',{persisted:true});assert.equal(f.posts.length,1);assert(!f.success());});
+test('grant errors offer the exact support link without opening checkout again',()=>{
+ const match=html.match(/id="grant-support" hidden><a href="([^"]+)" rel="noreferrer" referrerpolicy="no-referrer"/);
+ assert.equal(match?.[1],'https://www.relax-s.com/email/mail/form.html');
+ for(const f of [fixture({fragment:''}),fixture({submitThrows:true})]){
+  assert.equal(f.el('grant-support').hidden,false);assert.equal(f.el('error').style.display,'block');
+  assert.equal(f.posts.length,0);assert.equal(f.gets.length,0);
+ }
+ const f=fixture();f.reply(undefined,{ok:false});assert.equal(f.el('grant-support').hidden,false);
+ assert.equal(f.el('phone-area').innerHTML,'');assert.equal(f.posts.length,1);assert.equal(f.gets.length,0);
+});
+test('every mode exposes the same support link on an invalid or missing return',()=>{
+ for(const config of [{mode:'legacy',endpointUrl:''},{mode:'v2',endpointUrl:''},{mode:'grant',endpointUrl:endpoint}]){
+  const f=fixture({fragment:'',config});
+  assert.equal(f.el('grant-support').hidden,false);
+  assert.equal(f.el('error').style.display,'block');
+  assert.equal(f.posts.length,0);
+  assert.equal(f.gets.length,0);
+  assert.equal(f.el('documents').innerHTML,'');
+ }
+ assert.match(html,/決済自体をもう一度行う必要はありません。/);
+ assert.match(html,/利用案内や領収書・請求書を確認できない場合/);
+});
+test('legacy confirmation timeout exposes support without an automatic repeat',()=>{
+ const f=fixture({fragment:'',query:'?session_id='+sid,config:{mode:'legacy',endpointUrl:''}});
+ assert.equal(f.gets.length,1);f.tick(20000);
+ assert.equal(f.el('grant-support').hidden,false);assert.equal(f.el('error').style.display,'block');
+ f.tick(20000);assert.equal(f.gets.length,1);assert.equal(f.posts.length,0);
+});
+test('successful receipt and invoice PDF stay visible, with hosted invoice as a fallback',()=>{
+ const pdf='https://invoice.stripe.com/qa.pdf', hosted='https://invoice.stripe.com/i/qa';
+ for(const [patch,expected,notExpected] of [
+  [{invoicePdfUrl:pdf,invoiceUrl:hosted},pdf,hosted],
+  [{invoicePdfUrl:'',invoiceUrl:hosted},hosted,pdf]
+ ]){
+  const f=fixture();f.reply(undefined,patch);assert(f.success());
+  assert.equal(f.el('error').style.display,'none');
+  assert.ok(f.el('documents').innerHTML.includes(expected));
+  assert.ok(!f.el('documents').innerHTML.includes(notExpected));
+  assert.match(f.el('documents').innerHTML,/領収書を開く/);
+ }
+ const missing=fixture();missing.reply(undefined,{receiptUrl:'',invoicePdfUrl:'',invoiceUrl:''});
+ assert(missing.success());assert.match(missing.el('documents').innerHTML,/Stripeで準備でき次第/);
+ assert.doesNotMatch(missing.el('documents').innerHTML,/href=/);
+});
 console.log('PURCHASE_SUCCESS_GRANT_PASS: '+count+' synthetic page/client cases; HTTP and real mail=0');

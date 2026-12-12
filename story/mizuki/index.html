@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ja">
+<html lang="ja" data-mizuki-catalog-mode="legacy">
 <head>
 <meta charset="utf-8"/>
 <meta content="width=device-width,initial-scale=1,viewport-fit=cover" name="viewport"/>
@@ -44,7 +44,9 @@
 .footer-links a{margin:0 6px}
 @media(max-width:680px){.pattern-flow{grid-template-columns:1fr}}
 @media(max-width:380px){.ticket-options{gap:6px}.ticket-options .cta{min-height:60px;padding:9px 3px}.ticket-options .cta span{font-size:15px}.ticket-options .cta small{font-size:11px}}
-[data-catalog-legacy][hidden],[data-catalog-legacy-rates][hidden],[data-catalog-generated] .realtime-status:not(.is-online){display:none}
+html:not([data-mizuki-catalog-mode="legacy"]) [data-catalog-legacy],html:not([data-mizuki-catalog-mode="legacy"]) [data-catalog-legacy-rates],
+[data-catalog-legacy][hidden],[data-catalog-legacy-rates][hidden]{display:none!important}
+[data-catalog-generated] .realtime-status:not(.is-online){display:none}
 </style>
 <script>
 window.RELAX_LP_ANALYTICS={lp_id:"LP001",scenario:"mizuki",lp_version:"20261002a"};
@@ -158,15 +160,17 @@ window.RELAX_LP_ANALYTICS={lp_id:"LP001",scenario:"mizuki",lp_version:"20261002a
 <div class="kicker">話せる人</div><h2>待機予定を見て、話しやすそうな人を選べます。</h2>
 <p class="muted">待機予定を確認してから、ご希望の時間をお選びください。</p>
 <div class="counselors">
-<article class="person" data-counselor-id="0000-3" data-catalog-legacy hidden><div class="person-top"><div class="avatar"><img alt="梅津 靖裕" src="/assets/images/umetsu.png"/></div><div><div class="person-name">梅津 靖裕</div><div class="meta">50代男性｜話し相手</div></div></div><p class="one-line">どんなことでもお気軽にお電話ください。いつでもお待ちしています。</p><div class="tags"><span class="tag">人間関係</span><span class="tag">仕事</span><span class="tag">悩み全般</span></div><div class="schedule" id="realtime-schedule-0000-3"><div aria-live="polite" class="realtime-status" id="realtime-status-0000-3"><div class="realtime-status-label" id="realtime-label-0000-3">待機予定</div><div class="realtime-status-time" id="realtime-time-0000-3">待機予定を読み込み中…</div></div><div class="schedule-head"><b>今後1週間の予定</b></div><ul class="schedule-list" id="realtime-week-0000-3"><li>待機予定を読み込み中…</li></ul></div>
+<article class="person" data-counselor-id="0000-3" data-catalog-legacy><div class="person-top"><div class="avatar"><img alt="梅津 靖裕" src="/assets/images/umetsu.png"/></div><div><div class="person-name">梅津 靖裕</div><div class="meta">50代男性｜話し相手</div></div></div><p class="one-line">どんなことでもお気軽にお電話ください。いつでもお待ちしています。</p><div class="tags"><span class="tag">人間関係</span><span class="tag">仕事</span><span class="tag">悩み全般</span></div><div class="schedule" id="realtime-schedule-0000-3"><div aria-live="polite" class="realtime-status" id="realtime-status-0000-3"><div class="realtime-status-label" id="realtime-label-0000-3">待機予定</div><div class="realtime-status-time" id="realtime-time-0000-3">待機予定を読み込み中…</div></div><div class="schedule-head"><b>今後1週間の予定</b></div><ul class="schedule-list" id="realtime-week-0000-3"><li>待機予定を読み込み中…</li></ul></div>
 <div class="purchase-block">
 <div class="purchase-label">ご利用時間を選ぶ</div>
 <form class="first-ticket-form" id="initial-ticket-form" data-initial-checkout data-initial-amount="1000" data-consultant-no="0000-3" data-lp-id="LP001" data-action-url="https://script.google.com/macros/s/AKfycbyuumB90EbJS9sesozUegcU6GgNjyPPmqKbL3ztT37lqw7tOjkDwL4-ysuvNX4xsSWS6w/exec" novalidate>
 <label for="initial-phone">初回30分をご利用の方</label>
-<input id="initial-phone" data-initial-phone name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="09012345678" aria-describedby="initial-note initial-status" required>
+<input id="initial-phone" data-initial-phone type="tel" inputmode="tel" autocomplete="tel" placeholder="09012345678" aria-describedby="initial-note initial-status" required>
 <button class="cta first-ticket-submit" data-initial-submit id="initial-submit" type="submit"><span>初回30分</span><small>1,000円</small></button>
+<input id="initial-phone" data-initial-phone data-initial-arm-required="1" disabled type="tel" inputmode="tel" autocomplete="tel" placeholder="09012345678" aria-describedby="initial-note initial-status" required>
+<button class="cta first-ticket-submit" data-initial-submit id="initial-submit" type="submit" disabled><span>初回30分</span><small>1,000円</small></button>
 <p class="first-ticket-note" id="initial-note">この相談員をStripeで初めて購入する方が対象です。電話番号で確認後、そのままStripeへ進みます。</p>
-<p class="first-ticket-status" data-initial-status id="initial-status" aria-live="polite"></p>
+<p class="first-ticket-status" data-initial-status id="initial-status" aria-live="polite">初回券の確認を利用できない場合は、時間をおいてページを開き直してください。</p>
 </form>
 <div class="purchase-divider"><span>通常料金</span></div>
 <div class="ticket-options" aria-label="梅津相談員の通常購入時間">
@@ -180,6 +184,9 @@ window.RELAX_LP_ANALYTICS={lp_id:"LP001",scenario:"mizuki",lp_version:"20261002a
 </div>
 </article>
 </div>
+<aside class="pricebox" aria-labelledby="purchase-recovery-title">
+<p><strong id="purchase-recovery-title">購入済みの方へ</strong><br/>決済完了画面を閉じてご利用案内が確認できない場合は、再購入せず、<a href="https://www.relax-s.com/email/mail/form.html" rel="noreferrer" referrerpolicy="no-referrer">お問い合わせフォーム</a>からご連絡ください。</p>
+</aside>
 <p class="muted" id="dynamic-catalog-status" role="status" aria-live="polite"></p>
 </div></section>
 <section id="faq"><div class="pad">
@@ -192,17 +199,17 @@ window.RELAX_LP_ANALYTICS={lp_id:"LP001",scenario:"mizuki",lp_version:"20261002a
 <details class="faq-item"><summary>STORESで初回割引を使ったことがあります</summary><div class="faq-answer">STORESで初回割引を使ったことがある方も、初回30分の案内が表示されている相談員の欄で、電話番号を入力して対象か確認できます。対象の方はStripeへ進みます。</div></details>
 </div>
 </div></section>
-<section><div class="pad"><div class="kicker">料金</div><h2>料金は話す人によって異なります。</h2><div class="pricebox"><p data-catalog-legacy-rates hidden><b>梅津さん（話し相手）</b><br/>初回30分 1,000円（対象確認あり）<br/>通常30分 3,000円／60分 6,000円／90分 9,000円</p><p>料金と購入方法は、各相談員の紹介欄に表示します。</p></div><div class="final-cta"><a class="cta" href="#people">話す人を選ぶ</a></div></div></section>
+<section><div class="pad"><div class="kicker">料金</div><h2>料金は話す人によって異なります。</h2><div class="pricebox"><p data-catalog-legacy-rates><b>梅津さん（話し相手）</b><br/>初回30分 1,000円（対象確認あり）<br/>通常30分 3,000円／60分 6,000円／90分 9,000円</p><p>料金と購入方法は、各相談員の紹介欄に表示します。</p></div><div class="final-cta"><a class="cta" href="#people">話す人を選ぶ</a></div></div></section>
 </main>
 <footer class="footer">
 <div>18歳以上｜© Relax Service / An Funny Project LLC</div>
 <div class="footer-links"><a href="/legal/tokusho/">特定商取引法に基づく表記</a><a href="https://www.relax-s.com/terms.html" target="_blank" rel="noopener">利用規約</a><a href="https://www.relax-s.com/privacy.html" target="_blank" rel="noopener">プライバシーポリシー</a><a href="https://www.relax-s.com/company.html" target="_blank" rel="noopener">運営会社</a><a href="https://www.relax-s.com/" target="_blank" rel="noopener">公式サイト</a></div>
 </footer>
 </div>
-<script src="/lp001/lp-config.js?v=20261002a" defer></script>
+<script src="/lp001/lp-config.js?v=20261212b" defer></script>
 <script src="/lp001/app.js?v=20261031a" defer></script>
 <script src="/assets/js/payment-policy.js?v=20261002a" defer></script>
-<script src="/assets/js/initial-checkout.js?v=20261201a" defer></script>
-<script src="/story/mizuki/counselor-catalog.js?v=20261212a" defer></script>
+<script src="/assets/js/initial-checkout.js?v=20261212b" defer></script>
+<script src="/story/mizuki/counselor-catalog.js?v=20261212b" defer></script>
 </body>
 </html>
