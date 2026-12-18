@@ -1,11 +1,13 @@
 (function(){
   const config = window.LP_CONFIG || {};
   const realtimeConfig = config.realtime || {};
+  const guardedRefresh = document.currentScript?.dataset?.calendarRefresh === 'guarded';
   const STATUS_URL = realtimeConfig.statusUrl || '';
   const consultantNo = realtimeConfig.consultantNo || '0000-3';
   const timezone = realtimeConfig.timezone || 'Asia/Tokyo';
   const scheduleDays = Number(realtimeConfig.days) || 7;
   let lastStatusData = null;
+  let refreshSequence = 0;
   let realtimeExpiryTimer = null;
   const baseCardOrder = [...document.querySelectorAll('.counselors .person')];
 
@@ -108,6 +110,11 @@
   }
 
   function renderFailure(){
+    if(guardedRefresh) lastStatusData=null;
+    if(guardedRefresh && realtimeExpiryTimer){
+      clearTimeout(realtimeExpiryTimer);
+      realtimeExpiryTimer=null;
+    }
     const box=$('realtime-status-0000-3');
     const label=$('realtime-label-0000-3');
     const time=$('realtime-time-0000-3');
@@ -219,6 +226,36 @@
     return new Promise((resolve,reject)=>{
       const cb='__lpStatus_'+Date.now()+'_'+Math.random().toString(36).slice(2);
       const script=document.createElement('script');
+      let done=false;
+      // A real Google response arrived after the old eight-second deadline.
+      const timer=setTimeout(()=>finish(new Error('jsonp timeout'),undefined,true),20000);
+      function finish(err,data,allowLateResponse=false){
+        if(done)return;
+        done=true;
+        clearTimeout(timer);
+        if(allowLateResponse){
+          // Removed JSONP scripts can still execute after a timeout. Ignore the
+          // late result for one minute without restoring an expired request.
+          window[cb]=()=>{};
+          setTimeout(()=>{try{delete window[cb];}catch(_){}},60000);
+        }else{
+          try{delete window[cb];}catch(_){}
+        }
+        script.remove();
+        err ? reject(err) : resolve(data);
+      }
+      window[cb]=(data)=>finish(null,data);
+      script.onerror=()=>finish(new Error('jsonp load failed'));
+      const sep=STATUS_URL.includes('?')?'&':'?';
+      script.src=STATUS_URL+sep+'callback='+encodeURIComponent(cb)+'&_='+Date.now();
+      document.head.appendChild(script);
+    });
+  }
+
+  function legacyJsonpStatus(){
+    return new Promise((resolve,reject)=>{
+      const cb='__lpStatus_'+Date.now()+'_'+Math.random().toString(36).slice(2);
+      const script=document.createElement('script');
       const timer=setTimeout(()=>finish(new Error('jsonp timeout')),8000);
       function finish(err,data){
         clearTimeout(timer);
@@ -246,16 +283,20 @@
   }
 
   async function refresh(){
+    const sequence=++refreshSequence;
     if(!STATUS_URL){
       renderFailure();
       return;
     }
     try{
-      const data=await jsonpStatus();
+      const data=await (guardedRefresh ? jsonpStatus() : legacyJsonpStatus());
+      if(guardedRefresh && sequence!==refreshSequence) return;
+      if(guardedRefresh && (!data || data.consultant_no!==consultantNo)) throw new Error('unexpected schedule response');
       lastStatusData=data;
       render(data);
     }catch(e){
-      if(lastStatusData) render(lastStatusData);
+      if(guardedRefresh && sequence!==refreshSequence) return;
+      if(!guardedRefresh && lastStatusData) render(lastStatusData);
       else renderFailure();
       console.warn('Realtime status load failed',e);
     }

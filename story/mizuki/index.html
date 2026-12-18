@@ -26,6 +26,8 @@
 .purchase-divider{display:flex;align-items:center;gap:10px;margin:14px 0 8px;color:var(--muted);font-size:12px;font-weight:600}
 .purchase-divider:before,.purchase-divider:after{content:"";height:1px;background:var(--line);flex:1}
 .ticket-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:0}
+.ticket-options--four{grid-template-columns:repeat(2,minmax(0,1fr));margin-top:10px}
+@media(min-width:681px){.ticket-options--four{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .ticket-options .cta{margin-top:0!important;min-height:64px;padding:10px 4px;flex-direction:column;gap:1px;text-align:center;line-height:1.3}
 .ticket-options .cta span{font-size:16px}
 .ticket-options .cta small{font-size:12px;font-weight:600;opacity:.94}
@@ -107,15 +109,15 @@ window.RELAX_LP_ANALYTICS={lp_id:"LP001",scenario:"mizuki",lp_version:"20261002a
 <p class="service-definition">まとまっていなくても大丈夫。話しながら今の気持ちに気づき、次の一歩を選びやすくなるよう一緒に整理します。</p>
 <div class="compact-flow">
 <div><b>話す</b><span>そのままで</span></div>
-<div><b>分ける</b><span>寂しさ・怒り・不安</span></div>
+<div><b>気づく</b><span>いまの気持ちに</span></div>
 <div><b>選ぶ</b><span>今できる一歩</span></div>
 </div>
 <div class="use-steps"><h3>利用は3ステップ</h3><ol>
-<li class="use-step"><span class="step-number">1</span><div><b>話す人と時間を選ぶ</b><p>30分・60分・90分から、その場で選びます。</p></div></li>
-<li class="use-step"><span class="step-number">2</span><div><b>Stripeで購入</b><p>初回30分は電話番号で対象確認後、Stripeへ進みます。Stripeの画面に沿って必要事項を入力します。</p></div></li>
-<li class="use-step"><span class="step-number">3</span><div><b>表示された電話番号へ発信</b><p>決済完了画面に相談員の電話番号と、請求書・領収書のボタンが表示されます。</p></div></li>
+<li class="use-step"><span class="step-number">1</span><div><b>話す人と時間を選ぶ</b><p>話す人の待機予定と料金を見て、利用する時間を選びます。</p></div></li>
+<li class="use-step"><span class="step-number">2</span><div><b>チケットを購入</b><p>このページのお支払いはStripeです。ご利用いただける方法は購入画面でご確認ください。相談員に電話をかけるときに使う、ご自身の電話番号を入力してください。</p></div></li>
+<li class="use-step"><span class="step-number">3</span><div><b>相談員に電話する</b><p>購入後の案内を見て、購入時に入力した電話番号からおかけください。非通知にはしないでください。</p></div></li>
 </ol></div>
-<div class="safety-box"><h3>購入後も確認できます</h3><p><b>決済完了後、相談員の電話番号を表示します。</b>その場で請求書・領収書PDFも開けます。チケットは購入日から6か月有効です。</p></div>
+<div class="safety-box"><h3>購入後のご案内</h3><p>決済完了画面で、相談員の電話番号をご確認ください。チケットは購入日から6か月有効です。</p></div>
 
 </div></section>
 <section class="section-soft" id="story-after"><div class="pad">
@@ -154,28 +156,28 @@ window.RELAX_LP_ANALYTICS={lp_id:"LP001",scenario:"mizuki",lp_version:"20261002a
 <div class="reassurance"><b>整ったら、もう使わなくていい。</b><br>答えを代わりに決めるのではなく、自分で次の一歩を選びやすくするための時間です。</div>
 </div></section>
 <section class="section-soft" id="people"><div class="pad">
-<div class="kicker">話せる人</div><h2>梅津相談員の待機予定を見て、時間を選べます。</h2>
+<div class="kicker">話せる人</div><h2>待機予定を見て、話しやすそうな人を選べます。</h2>
 <p class="muted">待機予定を確認してから、ご希望の時間をお選びください。</p>
 <div class="counselors">
 <article class="person" data-counselor-id="0000-3"><div class="person-top"><div class="avatar"><img alt="梅津 靖裕" src="/assets/images/umetsu.png"/></div><div><div class="person-name">梅津 靖裕</div><div class="meta">50代男性｜話し相手</div></div></div><p class="one-line">どんなことでもお気軽にお電話ください。いつでもお待ちしています。</p><div class="tags"><span class="tag">人間関係</span><span class="tag">仕事</span><span class="tag">悩み全般</span></div><div class="schedule" id="realtime-schedule-0000-3"><div aria-live="polite" class="realtime-status" id="realtime-status-0000-3"><div class="realtime-status-label" id="realtime-label-0000-3">待機予定</div><div class="realtime-status-time" id="realtime-time-0000-3">待機予定を読み込み中…</div></div><div class="schedule-head"><b>今後1週間の予定</b></div><ul class="schedule-list" id="realtime-week-0000-3"><li>待機予定を読み込み中…</li></ul></div>
 <div class="purchase-block">
 <div class="purchase-label">ご利用時間を選ぶ</div>
-<form class="first-ticket-form" id="initial-ticket-form" data-initial-checkout data-consultant-no="0000-3" data-lp-id="LP001" data-action-url="https://script.google.com/macros/s/AKfycbyuumB90EbJS9sesozUegcU6GgNjyPPmqKbL3ztT37lqw7tOjkDwL4-ysuvNX4xsSWS6w/exec" novalidate>
-<label for="initial-phone">初回30分をご利用の方</label>
-<input id="initial-phone" data-initial-phone type="tel" inputmode="tel" autocomplete="tel" placeholder="09012345678" aria-describedby="initial-note initial-status" required>
-<button class="cta first-ticket-submit" data-initial-submit id="initial-submit" type="submit"><span>初回30分</span><small>1,000円</small></button>
-<p class="first-ticket-note" id="initial-note">この相談員をStripeで初めて購入する方が対象です。電話番号で確認後、そのままStripeへ進みます。</p>
-<p class="first-ticket-status" data-initial-status id="initial-status" aria-live="polite"></p>
+<div class="purchase-legal"><b>ご購入前にご確認ください</b><br>18歳以上の方が対象です。有効期限は購入日から6か月です。キャンセル・返金の条件は下のリンクからご確認ください。<br><a href="#footer-links">購入条件の詳細を確認</a></div>
+<form class="first-ticket-form" id="initial-ticket-form" data-initial-checkout data-initial-amount="1000" data-consultant-no="0000-3" data-lp-id="LP001" data-action-url="https://script.google.com/macros/s/AKfycbyuumB90EbJS9sesozUegcU6GgNjyPPmqKbL3ztT37lqw7tOjkDwL4-ysuvNX4xsSWS6w/exec" novalidate>
+<label for="initial-phone">初回限定チケットをご利用の方</label>
+<input id="initial-phone" data-initial-phone data-initial-arm-required="1" disabled type="tel" inputmode="tel" autocomplete="tel" placeholder="09012345678" aria-describedby="initial-note initial-status" required>
+<button class="cta first-ticket-submit" data-initial-submit id="initial-submit" type="submit" disabled><span>初回限定30分</span><small>1,000円</small></button>
+<p class="first-ticket-note" id="initial-note">この相談員の初回割引をまだ使っていない方が対象です。電話番号で確認し、対象の方は購入に進めます。</p>
+<p class="first-ticket-status" data-initial-status id="initial-status" aria-live="polite">初回券の確認を利用できない場合は、時間をおいてページを開き直してください。</p>
 </form>
-<div class="purchase-divider"><span>通常料金</span></div>
-<div class="ticket-options" aria-label="梅津相談員の通常購入時間">
+<div class="purchase-divider"><span>チケット</span></div>
+<div class="ticket-options ticket-options--four" aria-label="梅津相談員のチケット">
 <a class="cta" href="https://buy.stripe.com/3cI8wO8i4goRb0gf0T0co00?client_reference_id=0000-3_LP001"><span>30分</span><small>3,000円</small></a>
 <a class="cta" href="https://buy.stripe.com/4gM14mfKw7Sl7O4dWP0co01?client_reference_id=0000-3_LP001"><span>60分</span><small>6,000円</small></a>
 <a class="cta" href="https://buy.stripe.com/7sY00igOA3C5d8odWP0co02?client_reference_id=0000-3_LP001"><span>90分</span><small>9,000円</small></a>
+<a class="cta" href="https://buy.stripe.com/00w8wOaqc4G95FWf0T0co0l?client_reference_id=0000-3_LP001"><span>120分</span><small>12,000円</small></a>
 </div>
-<p class="purchase-note">決済後に梅津相談員の電話番号、請求書・領収書を確認できます。</p>
 <div class="fee-note"><b>通話料について</b><br>通話料はご契約中の携帯電話プランにより別途かかります。かけ放題等をご利用の場合、追加料金がかからない場合があります。</div>
-<div class="purchase-legal"><b>ご購入前にご確認ください</b><br>本サービスは18歳以上の方が対象です。チケットの有効期限は購入日から6か月です。キャンセル・返金等の条件は、<a href="/legal/tokusho/">特定商取引法に基づく表記</a>・<a href="https://www.relax-s.com/terms.html" target="_blank" rel="noopener">利用規約</a>をご確認ください。</div>
 </div>
 </article>
 </div>
@@ -190,19 +192,19 @@ window.RELAX_LP_ANALYTICS={lp_id:"LP001",scenario:"mizuki",lp_version:"20261002a
 <details class="faq-item"><summary>途中で黙ってしまっても大丈夫ですか？</summary><div class="faq-answer">大丈夫です。考える時間や沈黙も含めて、その人のペースで話せます。</div></details>
 <details class="faq-item"><summary>途中で終わりたくなったら？</summary><div class="faq-answer">無理に話し続ける必要はありません。ご自身の判断で通話を終えられます。</div></details>
 <details class="faq-item"><summary>自動で継続購入されますか？</summary><div class="faq-answer">されません。必要な時に、必要な時間のチケットを都度購入します。</div></details>
-<details class="faq-item"><summary>STORESで初回割引を使ったことがあります</summary><div class="faq-answer">Stripe移行後は、相談員ごとに初回30分をご利用いただけます。電話番号で対象確認後、そのままStripeへ進みます。</div></details>
+<details class="faq-item"><summary>STORESで初回割引を使ったことがあります</summary><div class="faq-answer">STORESで初回割引を使ったことがある方も、初回限定チケットの案内が表示されている相談員の欄で、電話番号を入力して対象か確認できます。対象の方はStripeへ進みます。</div></details>
 </div>
 </div></section>
-<section><div class="pad"><div class="kicker">料金</div><h2>このページでは、話し相手の時間を選べます。</h2><div class="pricebox"><p><b>初回30分</b><br/>1,000円（この相談員をStripeで初めて購入する方）</p><p><b>通常料金</b><br/>30分 3,000円／60分 6,000円／90分 9,000円</p></div><div class="final-cta"><a class="cta" href="#people">時間を選ぶ</a></div></div></section>
+<section><div class="pad"><div class="kicker">料金</div><h2>料金は話す人によって異なります。</h2><div class="pricebox"><p><b>梅津さん（話し相手）</b><br/>初回限定30分 1,000円（この相談員の初回割引をまだ使っていない方）<br/>30分 3,000円／60分 6,000円／90分 9,000円／120分 12,000円</p><p>料金と購入方法は、各相談員の紹介欄に表示します。</p></div><div class="final-cta"><a class="cta" href="#people">話す人を選ぶ</a></div></div></section>
 </main>
 <footer class="footer">
 <div>18歳以上｜© Relax Service / An Funny Project LLC</div>
-<div class="footer-links"><a href="/legal/tokusho/">特定商取引法に基づく表記</a><a href="https://www.relax-s.com/terms.html" target="_blank" rel="noopener">利用規約</a><a href="https://www.relax-s.com/privacy.html" target="_blank" rel="noopener">プライバシーポリシー</a><a href="https://www.relax-s.com/company.html" target="_blank" rel="noopener">運営会社</a><a href="https://www.relax-s.com/" target="_blank" rel="noopener">公式サイト</a></div>
+<div class="footer-links" id="footer-links"><a href="/legal/tokusho/">特定商取引法に基づく表記</a><a href="https://www.relax-s.com/terms.html" target="_blank" rel="noopener">利用規約</a><a href="https://www.relax-s.com/privacy.html" target="_blank" rel="noopener">プライバシーポリシー</a><a href="https://www.relax-s.com/company.html" target="_blank" rel="noopener">運営会社</a><a href="https://www.relax-s.com/" target="_blank" rel="noopener">公式サイト</a></div>
 </footer>
 </div>
 <script src="/lp001/lp-config.js?v=20261002a" defer></script>
-<script src="/lp001/app.js?v=20260919a" defer></script>
+<script src="/lp001/app.js?v=20261218a" data-calendar-refresh="guarded" defer></script>
 <script src="/assets/js/payment-policy.js?v=20261002a" defer></script>
-<script src="/assets/js/initial-checkout.js?v=20260924d" defer></script>
+<script src="/assets/js/initial-checkout.js?v=20261218a" defer></script>
 </body>
 </html>
