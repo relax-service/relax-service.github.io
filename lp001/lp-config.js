@@ -27,6 +27,15 @@ window.LP_CONFIG = Object.freeze({
     timezone: 'Asia/Tokyo',
     days: 7
   },
+  catalog: Object.freeze({
+    mode: 'dynamic',
+    placement: 'extra',
+    statusUrl: 'https://script.google.com/macros/s/AKfycbzCLIGrqg85t9tC7zZHTCbcjwREv5qMx3OgU9-sjPSjV1cX864_kglLEQwJs3e-j0HD/exec',
+    segment: 'mizuki-additions',
+    ticketScope: 'full',
+    excludedConsultants: Object.freeze(['0000-3']),
+    publicBusinessPhones: Object.freeze({'0099': '080-8072-7770'})
+  }),
   // Purchase links for the current public LP are rendered explicitly in story/mizuki/index.html.
   // Do not keep test Stripe URLs in production configuration.
   payments: {
