@@ -49,7 +49,7 @@
   }
 
   function durationFrom(el){
-    const m=(el&&el.textContent||"").match(/(30|60|90)\s*分/);
+    const m=(el&&el.textContent||"").match(/(120|30|60|90)\s*分/);
     return m?Number(m[1]):undefined;
   }
 
