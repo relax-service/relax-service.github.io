@@ -1,0 +1,31 @@
+/* Candidate only: no live URL or phone. One registry for all LPs. */
+(function(root){
+  "use strict";
+  const path=/^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/;
+  const segmentPattern=/^[a-z0-9_-]{1,32}$/;
+  const lpPattern=/^LP[0-9]{3,8}$/;
+  const own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
+  function configure(base, registry){
+    if(!base)return base;
+    const {catalog,...original}=base;
+    const segments=registry&&registry.segments;
+    if(!lpPattern.test(base.lpId||"")||!segments||!own(segments,base.lpId))return Object.freeze(original);
+    const row=segments[base.lpId];
+    // An explicitly enabled, independently approved segment only. Never fall back to a different LP.
+    if(!row||row.enabled!==true||!path.test(registry.statusUrl||"")||!segmentPattern.test(row.segment||""))return Object.freeze(original);
+    const duplicates=Object.values(segments).filter(x=>x&&x.enabled===true&&x.segment===row.segment);
+    if(duplicates.length!==1)return Object.freeze(original);
+    const excluded=Array.isArray(row.excludedConsultants)?row.excludedConsultants.slice():[];
+    if(!excluded.length||!excluded.every(x=>typeof x==="string"&&/^[0-9]{2,8}(?:-[0-9]{1,6})?$/.test(x)))return Object.freeze(original);
+    const phones=Object.create(null);
+    for(const [no,p] of Object.entries(registry.publicBusinessPhones||{})){
+      if(/^[0-9]{2,8}(?:-[0-9]{1,6})?$/.test(no)&&typeof p==="string"&&/^0[0-9]{1,4}-[0-9]{1,4}-[0-9]{4}$/.test(p)&&/^0[0-9]{9,10}$/.test(p.replace(/-/g,"")))phones[no]=p;
+    }
+    return Object.freeze({...original,catalog:Object.freeze({
+      mode:"dynamic",placement:"extra",statusUrl:registry.statusUrl,segment:row.segment,
+      ticketScope:"full",excludedConsultants:Object.freeze(excluded),publicBusinessPhones:Object.freeze(phones)
+    })});
+  }
+  root.RelaxSeriesCatalog=Object.freeze({configure});
+  if(root.LP_CONFIG)root.LP_CONFIG=configure(root.LP_CONFIG,root.RELAX_SERIES_CATALOG_SETTINGS);
+})(typeof window!=="undefined"?window:globalThis);
