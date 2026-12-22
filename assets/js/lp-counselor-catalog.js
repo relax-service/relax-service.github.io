@@ -34,7 +34,7 @@
   var lpId=typeof window.LP_CONFIG.lpId==='string'?window.LP_CONFIG.lpId:'';
   if(!/^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(url)||
     !/^[a-z0-9_-]{1,32}$/.test(segment)||!/^LP[0-9]{3,8}$/.test(lpId)||
-    (extra?ticketScope!=='full':['full','standard30','full120'].indexOf(ticketScope)<0)){
+    (extra?['full','mixed120'].indexOf(ticketScope)<0:['full','standard30','full120'].indexOf(ticketScope)<0)){
     status.textContent=unavailable;
     return;
   }
@@ -68,7 +68,8 @@
       &&/^\/(counselor|supporter|fortuneteller)\.html$/.test(u.pathname)?u.href:'';}catch(e){return '';}
   }
   function stripeMenu(person){
-    var expected=ticketScope==='standard30'?[30]:ticketScope==='full120'?[30,60,90,120]:[30,60,90];
+    var expected=ticketScope==='standard30'?[30]:ticketScope==='full120'?[30,60,90,120]:
+      (ticketScope==='mixed120' && Array.isArray(person.tickets) && person.tickets.length===4)?[30,60,90,120]:[30,60,90];
     if(!Array.isArray(person.tickets)||person.tickets.length!==expected.length)return null;
     var seen=new Set(),links=new Set(),valid=true;
     var tickets=person.tickets.map(function(t){
@@ -214,7 +215,7 @@
         // Reuse the bound form so refreshes retain the typed phone and submit handler.
         purchase.appendChild(initialForm);
       }
-      var four=ticketScope==='full120';
+      var four=menu.length===4;
       var options=four?element('div','ticket-options ticket-options--four'):purchase;
       menu.forEach(function(t){
         var label=t.duration+'分', cost=t.amount.toLocaleString('ja-JP')+'円';

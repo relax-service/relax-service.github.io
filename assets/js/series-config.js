@@ -13,6 +13,8 @@
     const row=segments[base.lpId];
     // An explicitly enabled, independently approved segment only. Never fall back to a different LP.
     if(!row||row.enabled!==true||!path.test(registry.statusUrl||"")||!segmentPattern.test(row.segment||""))return Object.freeze(original);
+    const ticketScope=row.ticketScope===undefined?"full":row.ticketScope;
+    if(!["full","mixed120"].includes(ticketScope))return Object.freeze(original);
     const duplicates=Object.values(segments).filter(x=>x&&x.enabled===true&&x.segment===row.segment);
     if(duplicates.length!==1)return Object.freeze(original);
     const excluded=Array.isArray(row.excludedConsultants)?row.excludedConsultants.slice():[];
@@ -23,7 +25,7 @@
     }
     return Object.freeze({...original,catalog:Object.freeze({
       mode:"dynamic",placement:"extra",statusUrl:registry.statusUrl,segment:row.segment,
-      ticketScope:"full",excludedConsultants:Object.freeze(excluded),publicBusinessPhones:Object.freeze(phones)
+      ticketScope:ticketScope,excludedConsultants:Object.freeze(excluded),publicBusinessPhones:Object.freeze(phones)
     })});
   }
   root.RelaxSeriesCatalog=Object.freeze({configure});
