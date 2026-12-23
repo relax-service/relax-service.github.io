@@ -222,13 +222,13 @@
     }
   }
 
-  function jsonpStatus(){
+  function jsonpStatus(budget=20000){
     return new Promise((resolve,reject)=>{
       const cb='__lpStatus_'+Date.now()+'_'+Math.random().toString(36).slice(2);
       const script=document.createElement('script');
       let done=false;
       // A real Google response arrived after the old eight-second deadline.
-      const timer=setTimeout(()=>finish(new Error('jsonp timeout'),undefined,true),20000);
+      const timer=setTimeout(()=>finish(new Error('jsonp timeout'),undefined,true),budget);
       function finish(err,data,allowLateResponse=false){
         if(done)return;
         done=true;
@@ -289,7 +289,8 @@
       return;
     }
     try{
-      const data=await (guardedRefresh ? jsonpStatus() : legacyJsonpStatus());
+      const reader=window.RelaxCalendarRead;
+      const data=await (guardedRefresh ? (reader?reader.read(STATUS_URL,20000,jsonpStatus):jsonpStatus()) : legacyJsonpStatus());
       if(guardedRefresh && sequence!==refreshSequence) return;
       if(guardedRefresh && (!data || data.consultant_no!==consultantNo)) throw new Error('unexpected schedule response');
       lastStatusData=data;

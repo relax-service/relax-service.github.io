@@ -24,8 +24,16 @@
   if(legacyRates)legacyRates.hidden=true;
   var subject=legacy?'待機予定':'ほかの話し手の待機予定';
   var unavailable=subject+'を取得できません。時間をおいてお試しください。';
+  function showUnavailable(){
+    status.hidden=false;
+    status.textContent=unavailable+' ';
+    var retry=document.createElement('button');
+    retry.type='button';retry.textContent='再読み込み';
+    retry.addEventListener('click',function(){status.hidden=true;refresh();},{once:true});
+    status.appendChild(retry);
+  }
   if((extra?htmlMode!=='legacy':htmlMode!=='dynamic') || !cfg || cfg.mode!=='dynamic'){
-    status.textContent=unavailable;
+    status.hidden=false;status.textContent=unavailable;
     return;
   }
   var url=typeof cfg.statusUrl==='string'?cfg.statusUrl:'';
@@ -35,7 +43,7 @@
   if(!/^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(url)||
     !/^[a-z0-9_-]{1,32}$/.test(segment)||!/^LP[0-9]{3,8}$/.test(lpId)||
     (extra?['full','mixed120'].indexOf(ticketScope)<0:['full','standard30','full120'].indexOf(ticketScope)<0)){
-    status.textContent=unavailable;
+    status.hidden=false;status.textContent=unavailable;
     return;
   }
   var legacyNo=legacy?legacy.dataset.counselorId:'';
@@ -44,7 +52,7 @@
   var realtime=legacy&&legacy.querySelector('.realtime-status');
   var realtimeHome=realtime&&realtime.parentNode;
   if(legacy)delete legacy.dataset.counselorId; // Let the existing realtime script find the visible card.
-  status.textContent=subject+'を確認しています。';
+  status.hidden=true;status.textContent=subject+'を確認しています。';
   var requestId=0;
   var suspended=!!document.hidden;
   var expiryTimer=null;
@@ -266,7 +274,7 @@
       ||!Number.isFinite(Date.parse(data.refreshedAt))
       ||Math.abs(now-Date.parse(data.refreshedAt))>=maxAge
       ||(deadline!==undefined&&deadline<=now)){
-      status.textContent=unavailable;
+      showUnavailable();
       return;
     }
     // A pending request must not extend the life of an older snapshot.
@@ -286,15 +294,16 @@
     });
     container.appendChild(fragment);
     if(initialFocus&&initialForm.parentNode!==initialFormHome)initialFocus.focus({preventScroll:true});
+    status.hidden=true;
     status.textContent=added?'':'現在、'+subject+'はありません。';
     // Expire ended slots and stale purchasing even without a network response.
     expiryTimer=setTimeout(function(){render(data,deadline);},Math.max(1,nextExpiry-now));
   }
-  function jsonp(){
+  function jsonp(budget){
     return new Promise(function(resolve,reject){
       var cb='__relaxCatalog_'+Date.now()+'_'+Math.random().toString(36).slice(2).replace(/[^a-z0-9]/g,'');
       var tag=document.createElement('script'),done=false;
-      var timeout=setTimeout(function(){finish(new Error('timeout'),undefined,true);},requestBudget);
+      var timeout=setTimeout(function(){finish(new Error('timeout'),undefined,true);},budget||requestBudget);
       function finish(error,data,allowLateResponse){
         if(done)return;done=true;
         clearTimeout(timeout);
@@ -322,8 +331,10 @@
     var clock=window.performance;
     var monotonicStart=clock&&typeof clock.now==='function'?clock.now():null;
     function current(){return seq===requestId&&!suspended&&!document.hidden;}
-    function failed(){if(current()){forgetDynamic();status.textContent=unavailable;}}
-    jsonp().then(function(data){
+    function failed(){if(current()){forgetDynamic();showUnavailable();}}
+    var read=window.RelaxCalendarRead;
+    var request=read?read.read(url+'?action=catalog&segment='+encodeURIComponent(segment),requestBudget,jsonp):jsonp(requestBudget);
+    request.then(function(data){
       if(!current())return;
       // A queued callback can run before an overdue timer. Check again at display time.
       // Wall time covers device sleep; the monotonic reading covers clock adjustments.
