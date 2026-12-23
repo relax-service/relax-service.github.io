@@ -10,6 +10,7 @@
   var htmlMode=document.documentElement.getAttribute('data-lp-catalog-mode') ||
     document.documentElement.getAttribute('data-mizuki-catalog-mode');
   var extra=!!(cfg&&cfg.placement==='extra');
+  var sharedConditions=!!document.querySelector('#people [data-shared-purchase-conditions]');
   // Supplemental cards are mounted outside the existing purchase flow.
   if(extra && (!Array.isArray(cfg.excludedConsultants) || !cfg.excludedConsultants.length))return;
   var container=document.querySelector(extra?'[data-extra-counselors]':'#people .counselors');
@@ -212,8 +213,10 @@
     appendText(purchase,'div','purchase-label','お話する時間を選ぶ');
     if(extra){
       appendText(purchase,'p','purchase-note','📞 '+publicPhone);
-      appendText(purchase,'div','purchase-legal','18歳以上の方が対象です。有効期限は購入日から6か月です。');
-      var conditions=appendText(purchase,'a','profile-link','購入条件の詳細を確認');conditions.href='#footer-links';
+      if(!sharedConditions){
+        appendText(purchase,'div','purchase-legal','18歳以上の方が対象です。有効期限は購入日から6か月です。');
+        var conditions=appendText(purchase,'a','profile-link','購入条件の詳細を確認');conditions.href='#footer-links';
+      }
     }
     appendText(purchase,'p','purchase-note','料金：1分'+rate.toLocaleString('ja-JP')+'円（30分'+(rate*30).toLocaleString('ja-JP')+'円）');
     if(menu){
@@ -244,7 +247,7 @@
       var action=appendText(purchase,'a','cta','STORESでチケットを選ぶ');
       action.href=checkout;action.target='_blank';action.rel='noopener noreferrer';
     }
-    appendText(purchase,'p','purchase-note','料金と利用条件は、購入画面でご確認ください。');
+    if(!sharedConditions)appendText(purchase,'p','purchase-note','料金と利用条件は、購入画面でご確認ください。');
     if(legacy&&person.consultantNo===legacyNo){
       legacy.querySelectorAll('.fee-note, .purchase-legal').forEach(function(note){
         purchase.appendChild(note.cloneNode(true));

@@ -1,0 +1,14 @@
+/* Shared LP purchase conditions: readable before choosing a counselor. */
+.lp-shared-purchase-conditions {
+  margin: 14px 0 18px;
+  padding: 12px 14px;
+  border: 1px solid var(--line, #e8e2dd);
+  border-radius: 10px;
+  background: #faf8f6;
+  color: var(--text, #433d40);
+  font-size: 14px;
+  line-height: 1.7;
+}
+.lp-shared-purchase-conditions b { display: block; margin-bottom: 4px; font-size: 14px; }
+.lp-shared-purchase-conditions p { margin: 4px 0; }
+.lp-shared-purchase-conditions a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }

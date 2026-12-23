@@ -10,6 +10,7 @@
 <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;600;700&amp;family=Noto+Serif+JP:wght@500;600&amp;display=swap" rel="stylesheet"/>
 <link rel="stylesheet" href="/lp001/style.css?v=20260922d"/>
+<link rel="stylesheet" href="/assets/css/lp-purchase-conditions.css?v=20261223a"/>
 <meta content="LP_TEMPLATE_v1.0-production-structure" name="lp-template-version"/>
 <style>
 .manga-scene.master-crop,.manga-scene.standalone-panel{height:auto!important;overflow:hidden;background:#fff}
@@ -76,7 +77,7 @@
 <li class="use-step"><span class="step-number">2</span><div><b>チケットを購入</b><p>お支払いはStripeです。相談員へ電話するときに使う、ご自身の電話番号を入力してください。</p></div></li>
 <li class="use-step"><span class="step-number">3</span><div><b>相談員に電話する</b><p>購入後の案内を見て、購入時に入力した電話番号からおかけください。非通知にはしないでください。</p></div></li>
 </ol></div>
-<div class="safety-box"><h3>購入後も確認できます</h3><p><b>決済完了後、選んだ人の電話番号をご案内します。</b>チケットは購入日から6か月有効です。</p></div>
+<div class="safety-box"><h3>購入後も確認できます</h3><p><b>決済完了後、選んだ人の電話番号をご案内します。</b></p></div>
 </div></section>
 
 <section class="section-soft" id="story-after"><div class="pad">
@@ -120,9 +121,16 @@
 <div class="kicker">話せる人</div>
 <h2>声や雰囲気から、話しやすそうな人を選べます。</h2>
 <p class="muted">待機予定を確認してから、ご希望の時間をお選びください。</p>
+<!-- shared-lp-purchase-conditions:start -->
+<aside class="lp-shared-purchase-conditions" data-shared-purchase-conditions aria-labelledby="shared-purchase-title">
+  <b id="shared-purchase-title">ご購入前にご確認ください</b>
+  <p>18歳以上｜有効期限：購入日から6か月</p>
+  <p>通話料はご契約中の携帯電話プランにより別途かかります。かけ放題等では追加料金がかからない場合があります。</p>
+  <p>キャンセル・返金の条件は、<a href="#footer-links">購入条件の詳細</a>をご確認ください。</p>
+</aside>
+<!-- shared-lp-purchase-conditions:end -->
 <p class="muted"><b>梅津さん（話し相手）</b></p><div class="schedule" id="realtime-schedule-0000-3"><div aria-live="polite" class="realtime-status" id="realtime-status-0000-3"><div class="realtime-status-label" id="realtime-label-0000-3">待機予定</div><div class="realtime-status-time" id="realtime-time-0000-3">待機予定を読み込み中…</div></div><div class="schedule-head"><b>今後1週間の予定</b></div><ul class="schedule-list" id="realtime-week-0000-3"><li>待機予定を読み込み中…</li></ul></div><div class="purchase-block">
 <div class="purchase-label">ご利用時間を選ぶ</div>
-<div class="purchase-legal"><b>ご購入前にご確認ください</b><br>18歳以上の方が対象です。有効期限は購入日から6か月です。キャンセル・返金の条件は下のリンクからご確認ください。<br><a href="#footer-links">購入条件の詳細を確認</a></div>
 
 <div class="purchase-divider"><span>チケット</span></div>
 <div class="ticket-options ticket-options--four" data-counselor-id="0000-3" aria-label="梅津相談員のチケット">
@@ -131,7 +139,6 @@
 <a class="cta" href="https://buy.stripe.com/7sY00igOA3C5d8odWP0co02?client_reference_id=0000-3_LP002"><span>90分</span><small>9,000円</small></a>
 <a class="cta" href="https://buy.stripe.com/00w8wOaqc4G95FWf0T0co0l?client_reference_id=0000-3_LP002"><span>120分</span><small>12,000円</small></a>
 </div>
-<div class="fee-note"><b>通話料について</b><br>通話料はご契約中の携帯電話プランにより別途かかります。かけ放題等をご利用の場合、追加料金がかからない場合があります。</div>
 </div><p id="extra-catalog-status" class="muted" aria-live="polite" hidden></p>
 <div class="counselors is-expanded" data-extra-counselors></div>
 <aside class="pricebox" aria-labelledby="purchase-recovery-title">
@@ -153,14 +160,14 @@
 </main>
 
 <footer class="footer">
-<div>18歳以上｜© Relax Service / An Funny Project LLC</div>
+<div>© Relax Service / An Funny Project LLC</div>
 <div class="footer-links" id="footer-links"><a href="/legal/tokusho/">特定商取引法に基づく表記</a><a href="https://www.relax-s.com/terms.html" target="_blank" rel="noopener">利用規約</a><a href="https://www.relax-s.com/privacy.html" target="_blank" rel="noopener">プライバシーポリシー</a><a href="https://www.relax-s.com/company.html" target="_blank" rel="noopener">運営会社</a><a href="https://www.relax-s.com/" target="_blank" rel="noopener">公式サイト</a></div>
 </footer>
 </div>
 <script>window.LP_CONFIG = {"lpId":"LP002","realtime":{"consultantNo":"0000-3","statusUrl":"https://script.google.com/macros/s/AKfycbyl5jrBh-O9Zp2eiqddhQykp21fiEDpZBrxJ89byy57cCQq5nsPMZN3yl5K3QdPMjrt3g/exec?action=status","timezone":"Asia/Tokyo","days":7}};</script><script src="/assets/js/series-catalog-settings.js" defer></script>
 <script src="/assets/js/series-config.js" defer></script>
 <script src="/assets/js/calendar-read.js?v=20261223a" defer></script>
-<script src="/assets/js/lp-counselor-catalog.js?v=20261223a" defer></script>
+<script src="/assets/js/lp-counselor-catalog.js?v=20261223b" defer></script>
 <script src="/lp001/app.js?v=20261223a" data-calendar-refresh="guarded" defer></script><script>
 window.RELAX_LP_ANALYTICS={lp_id:"LP002",scenario:"takeshi",lp_version:"20261003a"};
 (function(){
