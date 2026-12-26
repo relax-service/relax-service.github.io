@@ -17,6 +17,8 @@
     if(!["full","mixed120"].includes(ticketScope))return Object.freeze(original);
     const duplicates=Object.values(segments).filter(x=>x&&x.enabled===true&&x.segment===row.segment);
     if(duplicates.length!==1)return Object.freeze(original);
+    const initialGateUrl=row.menuVersion===3&&path.test(registry.initialGateUrl||'')?registry.initialGateUrl:'';
+    const menuVersion=ticketScope==='mixed120'&&initialGateUrl?3:undefined;
     const excluded=Array.isArray(row.excludedConsultants)?row.excludedConsultants.slice():[];
     if(!excluded.length||!excluded.every(x=>typeof x==="string"&&/^[0-9]{2,8}(?:-[0-9]{1,6})?$/.test(x)))return Object.freeze(original);
     const phones=Object.create(null);
@@ -34,7 +36,7 @@
     const preference=Array.isArray(registry.preferredConsultants)?[...new Set(registry.preferredConsultants.filter(no=>typeof no==="string"&&own(phones,no)&&!excluded.includes(no)))]:[];
     return Object.freeze({...original,catalog:Object.freeze({
       mode:"dynamic",placement:"extra",statusUrl:registry.statusUrl,segment:row.segment,
-      ticketScope:ticketScope,excludedConsultants:Object.freeze(excluded),publicBusinessPhones:Object.freeze(phones),preferredConsultants:Object.freeze(preference),publicCardDetails:Object.freeze(details)
+      ticketScope:ticketScope,menuVersion,initialGateUrl,excludedConsultants:Object.freeze(excluded),publicBusinessPhones:Object.freeze(phones),preferredConsultants:Object.freeze(preference),publicCardDetails:Object.freeze(details)
     })});
   }
   root.RelaxSeriesCatalog=Object.freeze({configure});
