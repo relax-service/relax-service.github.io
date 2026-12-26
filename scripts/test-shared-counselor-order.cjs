@@ -2,7 +2,7 @@ const vm=require('node:vm'),fs=require('node:fs'),assert=require('node:assert/st
 const read=p=>fs.readFileSync(require('node:path').resolve(__dirname,'..',p),'utf8');let count=0;
 const check=(b,s)=>{assert(b,s);count++};
 class N{
- constructor(tag){this.tag=tag;this.children=[];this.dataset={};this.attrs={};this.parentNode=null;this.hidden=false;this.className='';this.textContent='';}
+ constructor(tag){this.tag=tag;this.children=[];this.dataset={};this.attrs={};this.parentNode=null;this.hidden=false;this.className='';this.textContent='';this.style={};}
  remove(){if(this.parentNode){this.parentNode.children.splice(this.parentNode.children.indexOf(this),1);this.parentNode=null}}
  appendChild(n){if(n.tag==='fragment'){for(const child of [...n.children])this.appendChild(child);return n;}n.remove();n.parentNode=this;this.children.push(n);return n;}
  after(n){n.remove();let p=this.parentNode;n.parentNode=p;p.children.splice(p.children.indexOf(this)+1,0,n)}
@@ -21,7 +21,7 @@ const person=(id,x,n=3)=>({consultantNo:id,displayName:'架空'+id,checkoutProvi
 let fixture=mode==='two'||mode==='unranked'?[person(other,1),person(pref,5)]:mode==='one'?[person(other,1)]:mode==='invalid'?[person(other,200),person(pref,5)]:mode==='four'?[person(other,1,4),person(pref,5)]:mode==='duplicates'?[person(other,1),person(other,2)]:[];
 const payload={schema:'relax-public-catalog-v1',ok:true,segment,ticketScope:mode==='four'?'mixed120':'full',refreshedAt:new Date(now).toISOString(),counselors:fixture};
 let doc={documentElement:{getAttribute:k=>'legacy'},querySelector:s=>s==='#people [data-shared-purchase-conditions]'?panel:s==='[data-extra-counselors]'?extra:null,getElementById:s=>status,hidden:false,createElement:t=>new N(t),createDocumentFragment:()=>new N('fragment'),addEventListener(){}};
-const registry={statusUrl:'https://script.google.com/macros/s/FAKE/exec',publicBusinessPhones:{[pref]:'050-0000-0001',[other]:'050-0000-0002'},preferredConsultants:mode==='unranked'?[]:[pref,pref,'0000-3','missing'],segments:{[lp]:{segment,enabled:true,excludedConsultants:['0000-3'],...(mode==='four'?{ticketScope:'mixed120'}:{})}}};
+const registry={statusUrl:'https://script.google.com/macros/s/FAKE/exec',publicBusinessPhones:{[pref]:'050-0000-0001',[other]:'050-0000-0002'},publicCardDetails:{[pref]:{tags:['架空の分野','架空の分野','仕事'],customerVoice:'架空口コミ'},[other]:{tags:['架空の相談'],customerVoice:''},'7777':{tags:['表示不可'],customerVoice:'表示不可'}},preferredConsultants:mode==='unranked'?[]:[pref,pref,'0000-3','missing'],segments:{[lp]:{segment,enabled:true,excludedConsultants:['0000-3'],...(mode==='four'?{ticketScope:'mixed120'}:{})}}};
 let win={LP_CONFIG:{lpId:lp},RELAX_SERIES_CATALOG_SETTINGS:registry,RelaxCalendarRead:{read:()=>mode==='failed'?Promise.reject(Error('fixture')):Promise.resolve(payload)},setInterval(){},addEventListener(){}};
 let ctx={window:win,document:doc,URL,Intl,Date,Set,Number,Math,String,Array,console,setTimeout:()=>0,clearTimeout(){}};
 vm.runInNewContext(configSource,ctx);vm.runInNewContext(catalogSource,ctx);await new Promise(setImmediate);
@@ -31,6 +31,13 @@ check(pad.children.indexOf(extra)<pad.children.indexOf(base),'legacy last');
 check(pad.children.filter(c=>c===base).length===1,'legacy unchanged');
 check(status.hidden===(mode!=='failed'),'status');
 cards.forEach((c,j)=>{const id=expected[j],n=mode==='four'&&id===other?4:3;
+const purchase=c.children.find(n=>n.className==='purchase-block');
+check(!!purchase,'purchase block');check(purchase.children[0].textContent==='ご利用時間を選ぶ','same heading');
+check(!purchase.all.some(n=>n.className==='purchase-note'),'no extra fee or phone in ticket section');
+const phone=c.children.find(n=>n.className==='purchase-note'&&n.textContent.startsWith('📞 '));check(!!phone&&c.children.indexOf(phone)<c.children.indexOf(purchase),'approved phone outside ticket section');
+const next=c.all.find(n=>n.className==='realtime-status-label');check(next&&next.textContent==='次にお話できる予定','next slot prominent');check(c.all.some(n=>n.textContent==='今後1週間の予定'),'same schedule heading');
+const tags=c.all.find(n=>n.className==='tags');check(tags&&tags.children.length===(id===pref?2:1),'validated tags');
+check(c.all.filter(n=>n.className==='customer-voice').length===(id===pref?1:0),'published voice only');
 const grid=c.all.find(n=>n.className==='ticket-options ticket-options--four');
 check(grid&&grid.children.length===n,'grid');
 grid.children.forEach((a,k)=>{const d=[30,60,90,120][k];check(a.children[0].textContent===d+'分','duration');check(a.children[1].textContent===(d*150).toLocaleString('ja-JP')+'円','amount');check(a.href==='https://buy.stripe.com/QA'+id+d+'?client_reference_id='+id+'_'+lp,'same link');});
@@ -38,7 +45,8 @@ grid.children.forEach((a,k)=>{const d=[30,60,90,120][k];check(a.children[0].text
 }
 for(const slug of ['mizuki','takeshi','naoki']){
  const html=read('story/'+slug+'/index.html');
- check(html.includes('lp-counselor-catalog.js?v=20261226a'),'cache bust');
+ check(html.includes('lp-counselor-catalog.js?v=20261226b'),'cache bust');
+ check(html.includes('<article class="person" data-counselor-id="0000-3">'),'base has matching card');
  check(html.includes('ticket-options--four{grid-template-columns:repeat(2,minmax(0,1fr))'),'mobile style');
  check(html.includes('ticket-options--four{grid-template-columns:repeat(4,minmax(0,1fr))'),'desktop style');
  check((html.match(/client_reference_id=0000-3_LP00[123]/g)||[]).length===4,'base four original links');

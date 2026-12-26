@@ -200,33 +200,54 @@
     appendText(identity,'div','meta',String(person.roleLabel||'話し手').slice(0,100));
     top.appendChild(identity);card.appendChild(top);
     appendText(card,'p','one-line',String(person.intro||'').slice(0,180));
+    var details=cfg.publicCardDetails&&cfg.publicCardDetails[person.consultantNo];
+    if(details&&details.tags.length){
+      var tags=element('div','tags');
+      details.tags.forEach(function(t){appendText(tags,'span','tag',t);});
+      card.appendChild(tags);
+    }
     if(voice){var audioBlock=element('div','voice-sample');
     appendText(audioBlock,'div','voice-native-label','声を聞く');
     var audio=element('audio','voice-native-audio');
     audio.controls=true;audio.playsInline=true;audio.preload='none';audio.src=voice;
     audioBlock.appendChild(audio);card.appendChild(audioBlock);}
+    if(details&&details.customerVoice){
+      var feedback=element('div','customer-voice');
+      feedback.style.cssText='margin:14px 0 2px;padding:13px 14px 12px;background:#FFF8FB;border:1px solid #F0DDE6;border-left:3px solid #C95F8C;border-radius:8px';
+      var feedbackLabel=appendText(feedback,'div','customer-voice-label','お客様の声');
+      feedbackLabel.style.cssText='font-size:12px;font-weight:700;letter-spacing:.03em;color:#9B486D;margin:0 0 6px';
+      var quote=appendText(feedback,'p','customer-voice-quote',details.customerVoice);
+      quote.style.cssText='font-family:"Noto Serif JP",serif;font-size:14px;line-height:1.78;color:#403A3D;margin:0';
+      card.appendChild(feedback);
+    }
     var schedule=element('div','schedule');
     if(person.consultantNo===legacyNo&&realtime)schedule.appendChild(realtime);
-    var title=element('div','schedule-head');appendText(title,'b','','今後1週間の待機予定（日本時間）');schedule.appendChild(title);
+    else {
+      var next=element('div','realtime-status');
+      // A calendar slot is a plan, not proof the person is actually on the phone.
+      appendText(next,'div','realtime-status-label',slots[0].start.getTime()<=now?'現在の待機予定':'次にお話できる予定');
+      appendText(next,'div','realtime-status-time',slotLabel(slots[0]));
+      schedule.appendChild(next);
+    }
+    var title=element('div','schedule-head');appendText(title,'b','','今後1週間の予定');schedule.appendChild(title);
     var ul=element('ul','schedule-list');
     slots.forEach(function(s){appendText(ul,'li','',slotLabel(s));});
     schedule.appendChild(ul);card.appendChild(schedule);
     if(profile){
       var more=appendText(card,'a','profile-link','詳しいプロフィール');
       more.href=profile;more.target='_blank';more.rel='noopener noreferrer';
-    }else{
-      appendText(card,'p','profile-note','本体サイトに詳細プロフィールの掲載がありません。ご不明点はお問い合わせください。');
     }
+    if(extra)appendText(card,'p','purchase-note','📞 '+publicPhone);
     var purchase=element('div','purchase-block');
     appendText(purchase,'div','purchase-label','ご利用時間を選ぶ');
     if(extra){
-      appendText(purchase,'p','purchase-note','📞 '+publicPhone);
       if(!sharedConditions){
         appendText(purchase,'div','purchase-legal','18歳以上の方が対象です。有効期限は購入日から6か月です。');
         var conditions=appendText(purchase,'a','profile-link','購入条件の詳細を確認');conditions.href='#footer-links';
       }
     }
-    appendText(purchase,'p','purchase-note','料金：1分'+rate.toLocaleString('ja-JP')+'円（30分'+(rate*30).toLocaleString('ja-JP')+'円）');
+    // Stripe buttons already show exact totals; retain rate information for non-Stripe checkout only.
+    if(!menu)appendText(purchase,'p','purchase-note','料金：1分'+rate.toLocaleString('ja-JP')+'円（30分'+(rate*30).toLocaleString('ja-JP')+'円）');
     if(menu){
       if(initial&&initial.lpId===lpId&&person.consultantNo===legacyNo&&initialForm&&
         initialForm.dataset.consultantNo===legacyNo&&initialForm.dataset.actionUrl===initial.endpoint&&
@@ -308,7 +329,7 @@
       if(!p||seen.has(p.consultantNo))return;
       var card=build(p,now,windowEnd);
       if(card){seen.add(p.consultantNo);fragment.appendChild(card);added++;
-        safeSlots(p,now,windowEnd).forEach(function(s){nextExpiry=Math.min(nextExpiry,s.end.getTime());});
+        safeSlots(p,now,windowEnd).forEach(function(s){nextExpiry=Math.min(nextExpiry,s.end.getTime());if(s.start.getTime()>now)nextExpiry=Math.min(nextExpiry,s.start.getTime());});
       }
     });
     container.appendChild(fragment);

@@ -4,7 +4,9 @@ window.RELAX_SERIES_CATALOG_SETTINGS=Object.freeze({
     "0099": "080-8072-7770",
     "0125": "080-4319-6069"
   },
-  "preferredConsultants": ["0125"],
+  "preferredConsultants": [
+    "0125"
+  ],
   "segments": {
     "LP001": {
       "segment": "mizuki-additions",
@@ -26,6 +28,26 @@ window.RELAX_SERIES_CATALOG_SETTINGS=Object.freeze({
       "excludedConsultants": [
         "0000-3"
       ]
+    }
+  },
+  "publicCardDetails": {
+    "0099": {
+      "tags": [
+        "人間関係・家族",
+        "仕事",
+        "恋愛",
+        "生き方"
+      ],
+      "customerVoice": "話しやすかったし、的確なアドバイスをもらえました。",
+      "source": "https://www.relax-s.com/counselor.html"
+    },
+    "0125": {
+      "tags": [
+        "心の悩み",
+        "性的マイノリティ",
+        "発達特性"
+      ],
+      "source": "https://www.relax-s.com/counselor.html"
     }
   }
 });
