@@ -4,6 +4,7 @@ window.RELAX_SERIES_CATALOG_SETTINGS=Object.freeze({
     "0099": "080-8072-7770",
     "0125": "080-4319-6069"
   },
+  "preferredConsultants": ["0125"],
   "segments": {
     "LP001": {
       "segment": "mizuki-additions",

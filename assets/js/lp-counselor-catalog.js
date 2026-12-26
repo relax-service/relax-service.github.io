@@ -16,6 +16,14 @@
   var container=document.querySelector(extra?'[data-extra-counselors]':'#people .counselors');
   var status=document.getElementById(extra?'extra-catalog-status':'dynamic-catalog-status');
   if(!container||!status)return;
+  // Place the common eligible list before the static fallback. Existing DOM nodes
+  // stay intact, preserving form handlers, IDs and legacy ticket links.
+  if(extra){
+    var panel=document.querySelector('#people [data-shared-purchase-conditions]');
+    if(panel&&panel.parentNode===container.parentNode&&status.parentNode===container.parentNode){
+      panel.after(status);status.after(container);
+    }
+  }
   var legacy=extra?null:container.querySelector('[data-catalog-legacy]');
   var legacyRates=extra?null:document.querySelector('[data-catalog-legacy-rates]');
   // The shipped HTML keeps the existing route visible even with no JS.
@@ -210,7 +218,7 @@
       appendText(card,'p','profile-note','本体サイトに詳細プロフィールの掲載がありません。ご不明点はお問い合わせください。');
     }
     var purchase=element('div','purchase-block');
-    appendText(purchase,'div','purchase-label','お話する時間を選ぶ');
+    appendText(purchase,'div','purchase-label','ご利用時間を選ぶ');
     if(extra){
       appendText(purchase,'p','purchase-note','📞 '+publicPhone);
       if(!sharedConditions){
@@ -226,19 +234,19 @@
         // Reuse the bound form so refreshes retain the typed phone and submit handler.
         purchase.appendChild(initialForm);
       }
-      var four=menu.length===4;
-      var options=four?element('div','ticket-options ticket-options--four'):purchase;
+      var divider=element('div','purchase-divider');appendText(divider,'span','','チケット');purchase.appendChild(divider);
+      // All ticket counts use the same time/price layout, sizing and grid as the legacy four-ticket menu.
+      var options=element('div','ticket-options ticket-options--four');
+      options.setAttribute('aria-label',person.displayName+'のチケット');
       menu.forEach(function(t){
         var label=t.duration+'分', cost=t.amount.toLocaleString('ja-JP')+'円';
-        var action=appendText(options,'a','cta',four?'':label+' '+cost);
-        if(four){
-          appendText(action,'span','',label);
-          appendText(action,'small','',cost);
-          action.setAttribute('aria-label',label+' '+cost);
-        }
+        var action=appendText(options,'a','cta','');
+        appendText(action,'span','',label);
+        appendText(action,'small','',cost);
+        action.setAttribute('aria-label',label+' '+cost);
         action.href=t.url;action.target='_blank';action.rel='noopener noreferrer';
       });
-      if(four)purchase.appendChild(options);
+      purchase.appendChild(options);
       if(initial&&initial.lpId===lpId&&person.consultantNo!==legacyNo){
         var gate=appendText(purchase,'a','profile-link','初回30分 '+initial.amount.toLocaleString('ja-JP')+'円の対象確認へ');
         gate.href=initial.url;gate.target='_blank';gate.rel='noopener noreferrer';
@@ -288,7 +296,15 @@
       .map(function(c){return c.dataset.counselorId;}));
     var fragment=document.createDocumentFragment(),added=0;
     var windowEnd=waitingWindowEnd(now);
-    data.counselors.forEach(function(p){
+    var preference=Array.isArray(cfg.preferredConsultants)?cfg.preferredConsultants:[];
+    // Standard preference uses only approved public IDs. Unranked ties are resolved
+    // using the next valid waiting slot and ID; no schedule-change penalty.
+    var rank=function(p){var i=preference.indexOf(p&&p.consultantNo);return i<0?preference.length:i;};
+    var nextStart=function(p){var slots=p?safeSlots(p,now,windowEnd):[];return slots.length?slots[0].start.getTime():Infinity;};
+    var ordered=data.counselors.slice().sort(function(a,b){
+      return rank(a)-rank(b)||nextStart(a)-nextStart(b)||String(a&&a.consultantNo||'').localeCompare(String(b&&b.consultantNo||''),'en');
+    });
+    ordered.forEach(function(p){
       if(!p||seen.has(p.consultantNo))return;
       var card=build(p,now,windowEnd);
       if(card){seen.add(p.consultantNo);fragment.appendChild(card);added++;
