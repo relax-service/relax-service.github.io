@@ -1,6 +1,10 @@
 const vm=require('node:vm'),fs=require('node:fs'),assert=require('node:assert/strict');
 const read=p=>fs.readFileSync(require('node:path').resolve(__dirname,'..',p),'utf8');let count=0;
 const check=(b,s)=>{assert(b,s);count++};
+for(const slug of ['mizuki','takeshi','naoki']){
+ const html=read('story/'+slug+'/index.html').replace(/<script\b[\s\S]*?<\/script>/gi,'').replace(/<style\b[\s\S]*?<\/style>/gi,'').replace(/<!--[\s\S]*?-->/g,'');
+ check(!html.includes('\\n'),slug+' markup contains literal newline escape');
+}
 class N{
  constructor(tag){this.tag=tag;this.children=[];this.dataset={};this.attrs={};this.parentNode=null;this.hidden=false;this.className='';this.textContent='';this.style={};}
  remove(){if(this.parentNode){this.parentNode.children.splice(this.parentNode.children.indexOf(this),1);this.parentNode=null}}
