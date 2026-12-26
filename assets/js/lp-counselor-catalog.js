@@ -237,7 +237,7 @@
       var more=appendText(card,'a','profile-link','詳しいプロフィール');
       more.href=profile;more.target='_blank';more.rel='noopener noreferrer';
     }
-    if(extra)appendText(card,'p','purchase-note','📞 '+publicPhone);
+    // The verified business number is used only as a readiness gate; the checkout and purchase confirmation provide it to customers.
     var purchase=element('div','purchase-block');
     appendText(purchase,'div','purchase-label','ご利用時間を選ぶ');
     if(extra){

@@ -34,7 +34,7 @@ cards.forEach((c,j)=>{const id=expected[j],n=mode==='four'&&id===other?4:3;
 const purchase=c.children.find(n=>n.className==='purchase-block');
 check(!!purchase,'purchase block');check(purchase.children[0].textContent==='ご利用時間を選ぶ','same heading');
 check(!purchase.all.some(n=>n.className==='purchase-note'),'no extra fee or phone in ticket section');
-const phone=c.children.find(n=>n.className==='purchase-note'&&n.textContent.startsWith('📞 '));check(!!phone&&c.children.indexOf(phone)<c.children.indexOf(purchase),'approved phone outside ticket section');
+check(!c.all.some(n=>n.className==='purchase-note'&&n.textContent.startsWith('📞 ')),'business number not displayed directly on LP');
 const next=c.all.find(n=>n.className==='realtime-status-label');check(next&&next.textContent==='次にお話できる予定','next slot prominent');check(c.all.some(n=>n.textContent==='今後1週間の予定'),'same schedule heading');
 const tags=c.all.find(n=>n.className==='tags');check(tags&&tags.children.length===(id===pref?2:1),'validated tags');
 check(c.all.filter(n=>n.className==='customer-voice').length===(id===pref?1:0),'published voice only');
@@ -45,7 +45,10 @@ grid.children.forEach((a,k)=>{const d=[30,60,90,120][k];check(a.children[0].text
 }
 for(const slug of ['mizuki','takeshi','naoki']){
  const html=read('story/'+slug+'/index.html');
- check(html.includes('lp-counselor-catalog.js?v=20261226b'),'cache bust');
+ check(html.includes('lp-counselor-catalog.js?v=20261226c'),'cache bust');
+ check(html.includes('© リラックスサービス / An Funny Project LLC'),'localized footer');
+ check(html.includes('ご希望の時間に合わせて、チケットを選べます。')&&!html.includes('料金は話す人によって異なります。'),'generic pricing heading');
+ check(html.includes('lp-purchase-conditions.css?v=20261226c'),'footer cache bust');
  check(html.includes('<article class="person" data-counselor-id="0000-3">'),'base has matching card');
  check(html.includes('ticket-options--four{grid-template-columns:repeat(2,minmax(0,1fr))'),'mobile style');
  check(html.includes('ticket-options--four{grid-template-columns:repeat(4,minmax(0,1fr))'),'desktop style');
