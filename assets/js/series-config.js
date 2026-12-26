@@ -23,10 +23,18 @@
     for(const [no,p] of Object.entries(registry.publicBusinessPhones||{})){
       if(/^[0-9]{2,8}(?:-[0-9]{1,6})?$/.test(no)&&typeof p==="string"&&/^0[0-9]{1,4}-[0-9]{1,4}-[0-9]{4}$/.test(p)&&/^0[0-9]{9,10}$/.test(p.replace(/-/g,"")))phones[no]=p;
     }
+    // Optional published profile content only; never affects purchasing eligibility.
+    const details=Object.create(null);
+    for(const [no,d] of Object.entries(registry.publicCardDetails||{})){
+      if(!own(phones,no)||excluded.includes(no)||!d||typeof d!=="object")continue;
+      const tags=Array.isArray(d.tags)?[...new Set(d.tags.filter(t=>typeof t==="string"&&t.trim()&&t.length<=40).map(t=>t.trim()))].slice(0,6):[];
+      const customerVoice=typeof d.customerVoice==="string"&&d.customerVoice.trim()&&d.customerVoice.length<=300?d.customerVoice.trim():"";
+      details[no]=Object.freeze({tags:Object.freeze(tags),customerVoice});
+    }
     const preference=Array.isArray(registry.preferredConsultants)?[...new Set(registry.preferredConsultants.filter(no=>typeof no==="string"&&own(phones,no)&&!excluded.includes(no)))]:[];
     return Object.freeze({...original,catalog:Object.freeze({
       mode:"dynamic",placement:"extra",statusUrl:registry.statusUrl,segment:row.segment,
-      ticketScope:ticketScope,excludedConsultants:Object.freeze(excluded),publicBusinessPhones:Object.freeze(phones),preferredConsultants:Object.freeze(preference)
+      ticketScope:ticketScope,excludedConsultants:Object.freeze(excluded),publicBusinessPhones:Object.freeze(phones),preferredConsultants:Object.freeze(preference),publicCardDetails:Object.freeze(details)
     })});
   }
   root.RelaxSeriesCatalog=Object.freeze({configure});
