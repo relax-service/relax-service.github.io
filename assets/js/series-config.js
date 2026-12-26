@@ -23,9 +23,10 @@
     for(const [no,p] of Object.entries(registry.publicBusinessPhones||{})){
       if(/^[0-9]{2,8}(?:-[0-9]{1,6})?$/.test(no)&&typeof p==="string"&&/^0[0-9]{1,4}-[0-9]{1,4}-[0-9]{4}$/.test(p)&&/^0[0-9]{9,10}$/.test(p.replace(/-/g,"")))phones[no]=p;
     }
+    const preference=Array.isArray(registry.preferredConsultants)?[...new Set(registry.preferredConsultants.filter(no=>typeof no==="string"&&own(phones,no)&&!excluded.includes(no)))]:[];
     return Object.freeze({...original,catalog:Object.freeze({
       mode:"dynamic",placement:"extra",statusUrl:registry.statusUrl,segment:row.segment,
-      ticketScope:ticketScope,excludedConsultants:Object.freeze(excluded),publicBusinessPhones:Object.freeze(phones)
+      ticketScope:ticketScope,excludedConsultants:Object.freeze(excluded),publicBusinessPhones:Object.freeze(phones),preferredConsultants:Object.freeze(preference)
     })});
   }
   root.RelaxSeriesCatalog=Object.freeze({configure});
