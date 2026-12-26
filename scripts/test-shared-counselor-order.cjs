@@ -1,0 +1,48 @@
+const vm=require('node:vm'),fs=require('node:fs'),assert=require('node:assert/strict');
+const read=p=>fs.readFileSync(require('node:path').resolve(__dirname,'..',p),'utf8');let count=0;
+const check=(b,s)=>{assert(b,s);count++};
+class N{
+ constructor(tag){this.tag=tag;this.children=[];this.dataset={};this.attrs={};this.parentNode=null;this.hidden=false;this.className='';this.textContent='';}
+ remove(){if(this.parentNode){this.parentNode.children.splice(this.parentNode.children.indexOf(this),1);this.parentNode=null}}
+ appendChild(n){if(n.tag==='fragment'){for(const child of [...n.children])this.appendChild(child);return n;}n.remove();n.parentNode=this;this.children.push(n);return n;}
+ after(n){n.remove();let p=this.parentNode;n.parentNode=p;p.children.splice(p.children.indexOf(this)+1,0,n)}
+ setAttribute(k,v){this.attrs[k]=v;} addEventListener(){}
+ get all(){return this.children.flatMap(c=>[c,...c.all])}
+ querySelectorAll(sel){return this.all.filter(n=>sel==='[data-catalog-generated="true"]'?n.attrs['data-catalog-generated']==='true':sel==='.person[data-counselor-id]'?n.className==='person'&&n.dataset.counselorId:false)}
+}
+const catalogSource=read('assets/js/lp-counselor-catalog.js'),configSource=read('assets/js/series-config.js');
+(async()=>{
+for(const [i,slug] of ['mizuki','takeshi','naoki'].entries())for(const mode of ['two','one','empty','failed','invalid','four','unranked','duplicates']){
+const lp='LP00'+(i+1),segment=slug+'-additions', now=Date.now(), pref='9981',other='9982';
+const pad=new N('pad'),panel=new N('aside'),base=new N('article'),status=new N('p'),extra=new N('div');
+[panel,base,status,extra].forEach(n=>pad.appendChild(n));
+const slot=x=>({start:new Date(now+x*3600000).toISOString(),end:new Date(now+(x+1)*3600000).toISOString()});
+const person=(id,x,n=3)=>({consultantNo:id,displayName:'架空'+id,checkoutProvider:'stripe',profileUrl:'',imagePath:'/assets/images/fixture.png',audioPath:'',intro:'架空',roleLabel:'相談員',minutePrice:150,slots:[slot(x)],tickets:[30,60,90,120].slice(0,n).map(d=>({durationMinutes:d,amountJpy:d*150,checkoutUrl:'https://buy.stripe.com/QA'+id+d+'?client_reference_id='+id+'_'+lp}))});
+let fixture=mode==='two'||mode==='unranked'?[person(other,1),person(pref,5)]:mode==='one'?[person(other,1)]:mode==='invalid'?[person(other,200),person(pref,5)]:mode==='four'?[person(other,1,4),person(pref,5)]:mode==='duplicates'?[person(other,1),person(other,2)]:[];
+const payload={schema:'relax-public-catalog-v1',ok:true,segment,ticketScope:mode==='four'?'mixed120':'full',refreshedAt:new Date(now).toISOString(),counselors:fixture};
+let doc={documentElement:{getAttribute:k=>'legacy'},querySelector:s=>s==='#people [data-shared-purchase-conditions]'?panel:s==='[data-extra-counselors]'?extra:null,getElementById:s=>status,hidden:false,createElement:t=>new N(t),createDocumentFragment:()=>new N('fragment'),addEventListener(){}};
+const registry={statusUrl:'https://script.google.com/macros/s/FAKE/exec',publicBusinessPhones:{[pref]:'050-0000-0001',[other]:'050-0000-0002'},preferredConsultants:mode==='unranked'?[]:[pref,pref,'0000-3','missing'],segments:{[lp]:{segment,enabled:true,excludedConsultants:['0000-3'],...(mode==='four'?{ticketScope:'mixed120'}:{})}}};
+let win={LP_CONFIG:{lpId:lp},RELAX_SERIES_CATALOG_SETTINGS:registry,RelaxCalendarRead:{read:()=>mode==='failed'?Promise.reject(Error('fixture')):Promise.resolve(payload)},setInterval(){},addEventListener(){}};
+let ctx={window:win,document:doc,URL,Intl,Date,Set,Number,Math,String,Array,console,setTimeout:()=>0,clearTimeout(){}};
+vm.runInNewContext(configSource,ctx);vm.runInNewContext(catalogSource,ctx);await new Promise(setImmediate);
+const cards=extra.children,expected=mode==='two'||mode==='four'?[pref,other]:mode==='unranked'?[other,pref]:mode==='one'||mode==='duplicates'?[other]:mode==='invalid'?[pref]:[];
+check(JSON.stringify(cards.map(c=>c.dataset.counselorId))===JSON.stringify(expected),slug+' '+mode+' order');
+check(pad.children.indexOf(extra)<pad.children.indexOf(base),'legacy last');
+check(pad.children.filter(c=>c===base).length===1,'legacy unchanged');
+check(status.hidden===(mode!=='failed'),'status');
+cards.forEach((c,j)=>{const id=expected[j],n=mode==='four'&&id===other?4:3;
+const grid=c.all.find(n=>n.className==='ticket-options ticket-options--four');
+check(grid&&grid.children.length===n,'grid');
+grid.children.forEach((a,k)=>{const d=[30,60,90,120][k];check(a.children[0].textContent===d+'分','duration');check(a.children[1].textContent===(d*150).toLocaleString('ja-JP')+'円','amount');check(a.href==='https://buy.stripe.com/QA'+id+d+'?client_reference_id='+id+'_'+lp,'same link');});
+});
+}
+for(const slug of ['mizuki','takeshi','naoki']){
+ const html=read('story/'+slug+'/index.html');
+ check(html.includes('lp-counselor-catalog.js?v=20261226a'),'cache bust');
+ check(html.includes('ticket-options--four{grid-template-columns:repeat(2,minmax(0,1fr))'),'mobile style');
+ check(html.includes('ticket-options--four{grid-template-columns:repeat(4,minmax(0,1fr))'),'desktop style');
+ check((html.match(/client_reference_id=0000-3_LP00[123]/g)||[]).length===4,'base four original links');
+}
+check(read('lp001/app.js').includes("querySelector('.counselors:not([data-extra-counselors])')"),'legacy priority isolation');
+console.log('PASS',count,'assertions across 24 mocked DOM scenarios; actual browser layout unverified');
+})().catch(e=>{console.error(e);process.exit(1)});
