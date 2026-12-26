@@ -84,9 +84,9 @@
       &&!u.username&&!u.password&&!u.port&&!u.search
       &&/^\/(counselor|supporter|fortuneteller)\.html$/.test(u.pathname)?u.href:'';}catch(e){return '';}
   }
-  function stripeMenu(person){
-    var expected=ticketScope==='standard30'?[30]:ticketScope==='full120'?[30,60,90,120]:
-      (ticketScope==='mixed120' && Array.isArray(person.tickets) && person.tickets.length===4)?[30,60,90,120]:[30,60,90];
+  function stripeMenu(person,effectiveScope){
+    var expected=effectiveScope==='standard30'?[30]:effectiveScope==='full120'?[30,60,90,120]:
+      (effectiveScope==='mixed120' && Array.isArray(person.tickets) && person.tickets.length===4)?[30,60,90,120]:[30,60,90];
     if(!Array.isArray(person.tickets)||person.tickets.length!==expected.length)return null;
     var seen=new Set(),links=new Set(),valid=true;
     var tickets=person.tickets.map(function(t){
@@ -162,21 +162,21 @@
     var same=dayKey(slot.start)===dayKey(slot.end);
     return dayLabel(slot.start)+' '+timeLabel(slot.start)+'〜'+(same?'':dayLabel(slot.end)+' ')+timeLabel(slot.end);
   }
-  function build(person,now,windowEnd){
+  function build(person,now,windowEnd,effectiveScope){
     if(!person||typeof person!=='object'||typeof person.consultantNo!=='string')return null;
     if(!/^[0-9]{2,8}(?:-[0-9]{1,6})?$/.test(person.consultantNo))return null;
     if(extra && (cfg.excludedConsultants.includes(person.consultantNo)||
       person.checkoutProvider!=='stripe'||person.initialOffer))return null;
     if(!person.displayName || typeof person.displayName!=='string'||person.displayName.length>100)return null;
-    if(ticketScope!=='full' && person.checkoutProvider!=='stripe')return null;
-    if(ticketScope==='standard30' && person.initialOffer)return null;
+    if(effectiveScope!=='full' && person.checkoutProvider!=='stripe')return null;
+    if(effectiveScope==='standard30' && person.initialOffer)return null;
     // An explicitly approved business number only. Never read a buyer number or the private roster here.
     var publicPhone=extra && cfg.publicBusinessPhones && Object.prototype.hasOwnProperty.call(cfg.publicBusinessPhones,person.consultantNo)
       ? cfg.publicBusinessPhones[person.consultantNo] : '';
     if(extra && (typeof publicPhone!=='string'||!/^0[0-9]{1,4}-[0-9]{1,4}-[0-9]{4}$/.test(publicPhone)||
       !/^0[0-9]{9,10}$/.test(publicPhone.replace(/-/g,'')))) return null;
     var checkout=linkAllowed(person.checkoutUrl,person.checkoutProvider);
-    var menu=person.checkoutProvider==='stripe'?stripeMenu(person):null;
+    var menu=person.checkoutProvider==='stripe'?stripeMenu(person,effectiveScope):null;
     var initial=person.checkoutProvider==='stripe'?initialOffer(person):null;
     var profile=profileAllowed(person.profileUrl);
     var photo=mediaAllowed(person.imagePath,'image'),voice=mediaAllowed(person.audioPath,'audio');
@@ -300,8 +300,10 @@
     var activeElement=document.activeElement;
     var initialFocus=initialForm&&activeElement&&initialForm.contains(activeElement)?activeElement:null;
     forgetDynamic();
+    var effectiveScope=data&&data.ticketScope===undefined?'full':data&&data.ticketScope;
+    var compatible=effectiveScope===ticketScope||(ticketScope==='mixed120'&&effectiveScope==='full');
     if(!data||data.schema!=='relax-public-catalog-v1'||data.ok!==true||data.segment!==segment
-      ||(data.ticketScope===undefined?'full':data.ticketScope)!==ticketScope
+      ||!compatible
       ||!Array.isArray(data.counselors)||data.counselors.length>100
       ||!Number.isFinite(Date.parse(data.refreshedAt))
       ||Math.abs(now-Date.parse(data.refreshedAt))>=maxAge
@@ -327,7 +329,7 @@
     });
     ordered.forEach(function(p){
       if(!p||seen.has(p.consultantNo))return;
-      var card=build(p,now,windowEnd);
+      var card=build(p,now,windowEnd,effectiveScope);
       if(card){seen.add(p.consultantNo);fragment.appendChild(card);added++;
         safeSlots(p,now,windowEnd).forEach(function(s){nextExpiry=Math.min(nextExpiry,s.end.getTime());if(s.start.getTime()>now)nextExpiry=Math.min(nextExpiry,s.start.getTime());});
       }
@@ -339,6 +341,8 @@
     // Expire ended slots and stale purchasing even without a network response.
     expiryTimer=setTimeout(function(){render(data,deadline);},Math.max(1,nextExpiry-now));
   }
+  // Keep old readers unversioned; opt in only for the configured mixed120 menu.
+  var catalogRequestUrl=url+'?action=catalog&segment='+encodeURIComponent(segment)+(ticketScope==='mixed120'?'&menu_version=2':'');
   function jsonp(budget){
     return new Promise(function(resolve,reject){
       var cb='__relaxCatalog_'+Date.now()+'_'+Math.random().toString(36).slice(2).replace(/[^a-z0-9]/g,'');
@@ -360,7 +364,7 @@
       }
       window[cb]=function(payload){finish(null,payload);};
       tag.onerror=function(){finish(new Error('unavailable'));};
-      tag.src=url+'?action=catalog&segment='+encodeURIComponent(segment)+'&callback='+encodeURIComponent(cb)+'&_='+Date.now();
+      tag.src=catalogRequestUrl+'&callback='+encodeURIComponent(cb)+'&_='+Date.now();
       document.head.appendChild(tag);
     });
   }
@@ -373,7 +377,7 @@
     function current(){return seq===requestId&&!suspended&&!document.hidden;}
     function failed(){if(current()){forgetDynamic();showUnavailable();}}
     var read=window.RelaxCalendarRead;
-    var request=read?read.read(url+'?action=catalog&segment='+encodeURIComponent(segment),requestBudget,jsonp):jsonp(requestBudget);
+    var request=read?read.read(catalogRequestUrl,requestBudget,jsonp):jsonp(requestBudget);
     request.then(function(data){
       if(!current())return;
       // A queued callback can run before an overdue timer. Check again at display time.
