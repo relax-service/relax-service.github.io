@@ -49,6 +49,8 @@
   var segment=typeof cfg.segment==='string'?cfg.segment:'';
   var ticketScope=cfg.ticketScope===undefined?'full':cfg.ticketScope;
   var lpId=typeof window.LP_CONFIG.lpId==='string'?window.LP_CONFIG.lpId:'';
+  var initialVersion=extra&&ticketScope==='mixed120'&&cfg.menuVersion===3;
+  var baseInitialSlot=initialVersion?document.querySelector('[data-initial-base-slot]'):null;
   if(!/^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(url)||
     !/^[a-z0-9_-]{1,32}$/.test(segment)||!/^LP[0-9]{3,8}$/.test(lpId)||
     (extra?['full','mixed120'].indexOf(ticketScope)<0:['full','standard30','full120'].indexOf(ticketScope)<0)){
@@ -62,6 +64,7 @@
   var realtimeHome=realtime&&realtime.parentNode;
   if(legacy)delete legacy.dataset.counselorId; // Let the existing realtime script find the visible card.
   status.hidden=true;status.textContent=subject+'を確認しています。';
+  var supplementalInitialForms=new Map();
   var requestId=0;
   var suspended=!!document.hidden;
   var expiryTimer=null;
@@ -109,12 +112,14 @@
   function initialOffer(person){
     var offer=person.initialOffer;
     if(!offer)return null;
-    if(offer.durationMinutes!==30||!Number.isInteger(offer.amountJpy)||offer.amountJpy<1)return null;
+    if(offer.durationMinutes!==30||!Number.isInteger(offer.amountJpy)||offer.amountJpy<1||
+      (extra&&(![100,150].includes(person.minutePrice)||offer.amountJpy!==person.minutePrice*10)))return null;
     try{
       var u=new URL(offer.eligibilityUrl);
       if(u.protocol!=='https:'||u.hostname!=='script.google.com'||u.port||u.hash||u.username||u.password||
         !/^\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(u.pathname)||
         u.searchParams.get('action')!=='promo'||u.searchParams.get('consultant_no')!==person.consultantNo||
+        (extra&&(u.searchParams.get('lp_id')!==lpId||cfg.initialGateUrl!==u.origin+u.pathname))||
         !/^[A-Za-z0-9_-]{1,64}$/.test(u.searchParams.get('lp_id')||'')||
         Array.from(u.searchParams.keys()).sort().join(',')!=='action,consultant_no,lp_id')return null;
       return {url:u.href,amount:offer.amountJpy,endpoint:u.origin+u.pathname,lpId:u.searchParams.get('lp_id')};
@@ -162,11 +167,31 @@
     var same=dayKey(slot.start)===dayKey(slot.end);
     return dayLabel(slot.start)+' '+timeLabel(slot.start)+'〜'+(same?'':dayLabel(slot.end)+' ')+timeLabel(slot.end);
   }
-  function build(person,now,windowEnd,effectiveScope){
+  function mountInitialForm(host,key,initial){
+    if(!host||!window.RelaxInitialCheckout||!initial)return;
+    var cached=supplementalInitialForms.get(key),identity=initial.endpoint+'|'+initial.lpId+'|'+initial.amount;
+    if(cached&&cached.identity!==identity){window.RelaxInitialCheckout.dispose(cached.form);cached.form.remove();supplementalInitialForms.delete(key);cached=null;}
+    if(!cached){
+      var form=window.RelaxInitialCheckout.createForm({consultantNo:key,lpId:lpId,amount:initial.amount,endpoint:initial.endpoint});
+      if(form){cached={identity:identity,form:form};supplementalInitialForms.set(key,cached);}
+    }
+    if(cached&&cached.form.parentNode!==host)host.appendChild(cached.form);
+  }
+  function removeBaseInitial(){
+    var cached=supplementalInitialForms.get('0000-3');
+    if(cached){if(window.RelaxInitialCheckout)window.RelaxInitialCheckout.dispose(cached.form);cached.form.remove();supplementalInitialForms.delete('0000-3');}
+  }
+  function reconcileBaseInitial(data,allowInitial){
+    if(!baseInitialSlot)return;
+    var base=data&&data.baseInitialOffer;
+    var initial=allowInitial&&base&&base.consultantNo==='0000-3'&&base.lpId===lpId?initialOffer({consultantNo:'0000-3',minutePrice:100,initialOffer:base}):null;
+    if(initial)mountInitialForm(baseInitialSlot,'0000-3',initial);else removeBaseInitial();
+  }
+  function build(person,now,windowEnd,effectiveScope,allowInitial){
     if(!person||typeof person!=='object'||typeof person.consultantNo!=='string')return null;
     if(!/^[0-9]{2,8}(?:-[0-9]{1,6})?$/.test(person.consultantNo))return null;
     if(extra && (cfg.excludedConsultants.includes(person.consultantNo)||
-      person.checkoutProvider!=='stripe'||person.initialOffer))return null;
+      person.checkoutProvider!=='stripe'||(!initialVersion&&person.initialOffer)))return null;
     if(!person.displayName || typeof person.displayName!=='string'||person.displayName.length>100)return null;
     if(effectiveScope!=='full' && person.checkoutProvider!=='stripe')return null;
     if(effectiveScope==='standard30' && person.initialOffer)return null;
@@ -177,7 +202,7 @@
       !/^0[0-9]{9,10}$/.test(publicPhone.replace(/-/g,'')))) return null;
     var checkout=linkAllowed(person.checkoutUrl,person.checkoutProvider);
     var menu=person.checkoutProvider==='stripe'?stripeMenu(person,effectiveScope):null;
-    var initial=person.checkoutProvider==='stripe'?initialOffer(person):null;
+    var initial=person.checkoutProvider==='stripe'&&(!extra||allowInitial)?initialOffer(person):null;
     var profile=profileAllowed(person.profileUrl);
     var photo=mediaAllowed(person.imagePath,'image'),voice=mediaAllowed(person.audioPath,'audio');
     var rate=person.minutePrice;
@@ -186,7 +211,7 @@
       typeof person.intro!=='string'||!person.intro.trim()||
       typeof person.roleLabel!=='string'||!person.roleLabel.trim()||
       (person.audioPath&&!voice)||!Number.isInteger(rate)||rate<1||rate>10000||
-      (person.initialOffer&&!initial))return null;
+      (!extra&&person.initialOffer&&!initial))return null;
     var slots=safeSlots(person,now,windowEnd);
     if(!slots.length)return null; // No verified future slot; no purchasing.
     var card=element('article','person');
@@ -255,6 +280,7 @@
         // Reuse the bound form so refreshes retain the typed phone and submit handler.
         purchase.appendChild(initialForm);
       }
+      if(extra&&initial)mountInitialForm(purchase,person.consultantNo,initial);
       var divider=element('div','purchase-divider');appendText(divider,'span','','チケット');purchase.appendChild(divider);
       // All ticket counts use the same time/price layout, sizing and grid as the legacy four-ticket menu.
       var options=element('div','ticket-options ticket-options--four');
@@ -268,7 +294,7 @@
         action.href=t.url;action.target='_blank';action.rel='noopener noreferrer';
       });
       purchase.appendChild(options);
-      if(initial&&initial.lpId===lpId&&person.consultantNo!==legacyNo){
+      if(!extra&&initial&&initial.lpId===lpId&&person.consultantNo!==legacyNo){
         var gate=appendText(purchase,'a','profile-link','初回30分 '+initial.amount.toLocaleString('ja-JP')+'円の対象確認へ');
         gate.href=initial.url;gate.target='_blank';gate.rel='noopener noreferrer';
       }
@@ -291,15 +317,19 @@
     if(realtimeHome&&realtime.parentNode!==realtimeHome)realtimeHome.prepend(realtime);
     container.querySelectorAll('[data-catalog-generated="true"]').forEach(function(n){n.remove();});
   }
+  function pruneInitialForms(){
+    supplementalInitialForms.forEach(function(cached,key){if(!cached.form.isConnected){if(window.RelaxInitialCheckout)window.RelaxInitialCheckout.dispose(cached.form);supplementalInitialForms.delete(key);}});
+  }
   function forgetDynamic(){
     clearTimeout(expiryTimer);expiryTimer=null;
-    clearDynamic();
+    clearDynamic();removeBaseInitial();pruneInitialForms();
   }
-  function render(data,deadline){
+  function render(data,deadline,fromVersion3){
     var now=Date.now();
     var activeElement=document.activeElement;
     var initialFocus=initialForm&&activeElement&&initialForm.contains(activeElement)?activeElement:null;
-    forgetDynamic();
+    var supplementalFocus=activeElement&&Array.from(supplementalInitialForms.values()).some(function(c){return c.form.contains(activeElement);})?activeElement:null;
+    clearTimeout(expiryTimer);expiryTimer=null;clearDynamic();
     var effectiveScope=data&&data.ticketScope===undefined?'full':data&&data.ticketScope;
     var compatible=effectiveScope===ticketScope||(ticketScope==='mixed120'&&effectiveScope==='full');
     if(!data||data.schema!=='relax-public-catalog-v1'||data.ok!==true||data.segment!==segment
@@ -308,13 +338,15 @@
       ||!Number.isFinite(Date.parse(data.refreshedAt))
       ||Math.abs(now-Date.parse(data.refreshedAt))>=maxAge
       ||(deadline!==undefined&&deadline<=now)){
-      showUnavailable();
+      removeBaseInitial();pruneInitialForms();showUnavailable();
       return;
     }
     // A pending request must not extend the life of an older snapshot.
     // Retain this deadline on timer/visibility rechecks, including clock skew.
     deadline=deadline===undefined?Math.min(now+maxAge,Date.parse(data.refreshedAt)+maxAge):deadline;
     var nextExpiry=deadline;
+    var allowInitial=initialVersion&&fromVersion3===true&&data.menuVersion===3&&effectiveScope==='mixed120';
+    reconcileBaseInitial(data,allowInitial);
     var seen=new Set(Array.from(container.querySelectorAll('.person[data-counselor-id]'))
       .map(function(c){return c.dataset.counselorId;}));
     var fragment=document.createDocumentFragment(),added=0;
@@ -329,21 +361,24 @@
     });
     ordered.forEach(function(p){
       if(!p||seen.has(p.consultantNo))return;
-      var card=build(p,now,windowEnd,effectiveScope);
+      var card=build(p,now,windowEnd,effectiveScope,allowInitial);
       if(card){seen.add(p.consultantNo);fragment.appendChild(card);added++;
         safeSlots(p,now,windowEnd).forEach(function(s){nextExpiry=Math.min(nextExpiry,s.end.getTime());if(s.start.getTime()>now)nextExpiry=Math.min(nextExpiry,s.start.getTime());});
       }
     });
-    container.appendChild(fragment);
+    container.appendChild(fragment);pruneInitialForms();
     if(initialFocus&&initialForm.parentNode!==initialFormHome)initialFocus.focus({preventScroll:true});
+    if(supplementalFocus&&supplementalFocus.isConnected)supplementalFocus.focus({preventScroll:true});
     status.hidden=true;
     status.textContent=added?'':'現在、'+subject+'はありません。';
     // Expire ended slots and stale purchasing even without a network response.
-    expiryTimer=setTimeout(function(){render(data,deadline);},Math.max(1,nextExpiry-now));
+    expiryTimer=setTimeout(function(){render(data,deadline,fromVersion3);},Math.max(1,nextExpiry-now));
   }
   // Keep old readers unversioned; opt in only for the configured mixed120 menu.
-  var catalogRequestUrl=url+'?action=catalog&segment='+encodeURIComponent(segment)+(ticketScope==='mixed120'?'&menu_version=2':'');
-  function jsonp(budget){
+  var catalogBaseUrl=url+'?action=catalog&segment='+encodeURIComponent(segment);
+  var legacyRequestUrl=catalogBaseUrl+(ticketScope==='mixed120'?'&menu_version=2':'');
+  var catalogRequestUrl=initialVersion?catalogBaseUrl+'&menu_version=3':legacyRequestUrl;
+  function jsonp(budget,targetUrl){
     return new Promise(function(resolve,reject){
       var cb='__relaxCatalog_'+Date.now()+'_'+Math.random().toString(36).slice(2).replace(/[^a-z0-9]/g,'');
       var tag=document.createElement('script'),done=false;
@@ -364,7 +399,7 @@
       }
       window[cb]=function(payload){finish(null,payload);};
       tag.onerror=function(){finish(new Error('unavailable'));};
-      tag.src=catalogRequestUrl+'&callback='+encodeURIComponent(cb)+'&_='+Date.now();
+      tag.src=(targetUrl||catalogRequestUrl)+'&callback='+encodeURIComponent(cb)+'&_='+Date.now();
       document.head.appendChild(tag);
     });
   }
@@ -377,16 +412,29 @@
     function current(){return seq===requestId&&!suspended&&!document.hidden;}
     function failed(){if(current()){forgetDynamic();showUnavailable();}}
     var read=window.RelaxCalendarRead;
-    var request=read?read.read(catalogRequestUrl,requestBudget,jsonp):jsonp(requestBudget);
-    request.then(function(data){
+    function request(target,budget){return read?read.read(target,budget,function(b){return jsonp(b,target);}):jsonp(budget,target);}
+    function complete(data,fromVersion3){
       if(!current())return;
       // A queued callback can run before an overdue timer. Check again at display time.
       // Wall time covers device sleep; the monotonic reading covers clock adjustments.
       var wallAge=Date.now()-started;
       var elapsed=monotonicStart===null?wallAge:clock.now()-monotonicStart;
       if(!(wallAge>=0&&wallAge<requestBudget&&elapsed>=0&&elapsed<requestBudget)){failed();return;}
-      render(data);
-    },failed);
+      render(data,undefined,fromVersion3);
+    }
+    var fallbackUsed=false;
+    function fallback(){
+      if(!current()||!initialVersion||fallbackUsed){failed();return;}
+      fallbackUsed=true;
+      var elapsed=Math.max(Date.now()-started,monotonicStart===null?0:clock.now()-monotonicStart);
+      var remaining=requestBudget-elapsed;
+      if(!(remaining>0&&remaining<=requestBudget)){failed();return;}
+      request(legacyRequestUrl,remaining).then(function(data){complete(data,false);},failed);
+    }
+    request(catalogRequestUrl,requestBudget).then(function(data){
+      if(initialVersion&&data&&data.schema==='relax-public-catalog-v1'&&data.ok===false){fallback();return;}
+      complete(data,initialVersion);
+    },function(){if(initialVersion)fallback();else failed();});
   }
   function suspend(){
     suspended=true;

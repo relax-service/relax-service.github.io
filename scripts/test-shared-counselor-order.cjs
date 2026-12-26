@@ -45,7 +45,7 @@ grid.children.forEach((a,k)=>{const d=[30,60,90,120][k];check(a.children[0].text
 }
 for(const slug of ['mizuki','takeshi','naoki']){
  const html=read('story/'+slug+'/index.html');
- check(html.includes('lp-counselor-catalog.js?v=20261227a'),'cache bust');
+ check(html.includes('lp-counselor-catalog.js?v=20261227-initialqa'),'cache bust');
  check(html.indexOf('series-catalog-settings.js')<html.indexOf('series-menu-optin.js?v=20261227a')&&html.indexOf('series-menu-optin.js?v=20261227a')<html.indexOf('series-config.js'),'opt-in loaded only after registry and before config');
  check(html.includes('© リラックスサービス / An Funny Project LLC'),'localized footer');
  check(html.includes('ご希望の時間に合わせて、チケットを選べます。')&&!html.includes('料金は話す人によって異なります。'),'generic pricing heading');
