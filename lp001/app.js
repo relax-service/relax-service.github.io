@@ -9,7 +9,7 @@
   let lastStatusData = null;
   let refreshSequence = 0;
   let realtimeExpiryTimer = null;
-  const baseCardOrder = [...document.querySelectorAll('.counselors .person')];
+  const baseCardOrder = [...document.querySelectorAll('.counselors:not([data-extra-counselors]) .person')];
 
   function readConfigPath(path){
     return path.split('.').reduce((value,key)=>value && value[key],config);
@@ -26,7 +26,7 @@
   }
 
   function setupCounselorDisclosure(){
-    const container=document.querySelector('.counselors');
+    const container=document.querySelector('.counselors:not([data-extra-counselors])');
     if(!container || baseCardOrder.length<=3) return;
     document.documentElement.classList.add('js');
     const button=document.createElement('button');
@@ -58,7 +58,7 @@
   }
 
   function prioritizeRealtimeCard(online){
-    const container=document.querySelector('.counselors');
+    const container=document.querySelector('.counselors:not([data-extra-counselors])');
     const realtimeCard=document.querySelector(`.person[data-counselor-id="${consultantNo}"]`);
     if(!container || !realtimeCard) return;
     if(online){
