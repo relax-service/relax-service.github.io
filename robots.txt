@@ -1,0 +1,4 @@
+User-agent: *
+Disallow:
+
+Sitemap: https://relax-service.github.io/sitemap.xml
