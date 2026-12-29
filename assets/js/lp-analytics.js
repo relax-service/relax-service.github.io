@@ -73,16 +73,18 @@
     observe("#service-guide","service_reach");
     observe("#people","counselor_view");
 
-    document.querySelectorAll("[data-initial-checkout]").forEach(function(initialForm){
-      initialForm.addEventListener("submit",function(){
-        track("purchase_cta_click",{
-          consultant_no:initialForm.getAttribute("data-consultant-no")||counselorFrom(initialForm),
-          ticket_kind:"initial",
-          duration:30,
-          amount:1000
-        });
+    document.addEventListener("submit",function(e){
+      const initialForm=e.target;
+      if(!initialForm||!initialForm.matches||!initialForm.matches("[data-initial-checkout]"))return;
+      const raw=initialForm.getAttribute("data-initial-amount");
+      const amount=raw&&/^[0-9]+$/.test(raw)?Number(raw):undefined;
+      track("purchase_cta_click",{
+        consultant_no:initialForm.getAttribute("data-consultant-no")||counselorFrom(initialForm),
+        ticket_kind:"initial",
+        duration:30,
+        amount:amount>0?amount:undefined
       });
-    });
+    },true);
 
     document.addEventListener("click",function(e){
       const stripeLink=e.target.closest('a[href*="buy.stripe.com"],a[href*="checkout.stripe.com"]');
