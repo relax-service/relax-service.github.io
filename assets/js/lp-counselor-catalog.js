@@ -143,27 +143,44 @@
   }
   function safeSlots(person,now,windowEnd){
     if(!Array.isArray(person.slots))return [];
-    var DAY=24*60*60*1000,JST=9*60*60*1000,HOUR=60*60*1000;
+    var DAY=24*60*60*1000,JST=9*60*60*1000,MINUTE=60*1000;
+    var own=function(o,k){return Object.prototype.hasOwnProperty.call(o,k);};
+    // Authoritative catalog policy takes precedence. An explicitly configured
+    // registry override bridges the rollout; absence means true continuous.
+    var overrides=typeof cfg!=='undefined'&&cfg&&cfg.waitingScheduleOverrides;
+    var policy=own(person,'waitingSchedule')?person.waitingSchedule:
+      overrides&&own(overrides,person.consultantNo)?overrides[person.consultantNo]:{mode:'continuous'};
+    if(!policy||typeof policy!=='object')return [];
+    var daily=policy.mode==='daily-window';
+    if(!daily&&policy.mode!=='continuous')return [];
+    var parseTime=function(s){
+      if(typeof s!=='string'||!/^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(s))return -1;
+      return (Number(s.slice(0,2))*60+Number(s.slice(3,5)))*MINUTE;
+    };
+    var startLocal=daily?parseTime(policy.startLocal):-1,endLocal=daily?parseTime(policy.endLocal):-1;
+    if(daily&&(startLocal<0||endLocal<0||startLocal===endLocal))return [];
+    var duration=(endLocal-startLocal+DAY)%DAY;
     var jstTime=function(ms){return ((ms+JST)%DAY+DAY)%DAY;};
     var expanded=[];
     person.slots.forEach(function(slot){
       if(!slot||typeof slot.start!=='string'||typeof slot.end!=='string')return;
       var start=Date.parse(slot.start),end=Date.parse(slot.end);
       if(!Number.isFinite(start)||!Number.isFinite(end)||end<=start)return;
-      // Only the confirmed 0117 multi-day 21:00–01:00 shorthand means separate
-      // nightly sessions. Never add a night beginning on the final end date.
-      if(person.consultantNo==='0117'&&end-start>DAY&&jstTime(start)===21*HOUR&&
-        jstTime(end)===HOUR&&(end-start-4*HOUR)%DAY===0){
-        var first=Math.max(0,Math.floor((now-start-4*HOUR)/DAY)+1);
-        for(var night=start+first*DAY;night+4*HOUR<=end&&night<=windowEnd;night+=DAY){
-          expanded.push({start:night,end:night+4*HOUR});
+      // Do not guess from event length alone. Only an explicit, valid daily
+      // policy and matching envelope clocks permits the repeat expansion.
+      if(daily&&end-start>=DAY){
+        if(jstTime(start)!==startLocal||jstTime(end)!==endLocal||
+          (end-start-duration)%DAY!==0)return; // ambiguous long event: omit
+        var first=Math.max(0,Math.floor((now-start-duration)/DAY)+1);
+        for(var night=start+first*DAY;night+duration<=end&&night<=windowEnd;night+=DAY){
+          expanded.push({start:night,end:night+duration});
         }
       }else expanded.push({start:start,end:end});
     });
     var seen=new Set();
     return expanded.filter(function(slot){
       var key=slot.start+':'+slot.end;
-      if(slot.end<=now||slot.start>windowEnd||(person.consultantNo==='0117'&&seen.has(key)))return false;
+      if(slot.end<=now||slot.start>windowEnd||(daily&&seen.has(key)))return false;
       seen.add(key);return true;
     }).sort(function(a,b){return a.start-b.start;}).slice(0,12).map(function(slot){
       return {start:new Date(slot.start),end:new Date(slot.end)};
