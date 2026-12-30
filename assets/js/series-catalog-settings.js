@@ -6,6 +6,9 @@ window.RELAX_SERIES_CATALOG_SETTINGS=Object.freeze({
     "0113",
     "0117"
   ],
+  "waitingScheduleOverrides": {
+    "0117": {"mode": "daily-window", "startLocal": "21:00", "endLocal": "01:00"}
+  },
   "preferredConsultants": [
     "0113",
     "0125"
