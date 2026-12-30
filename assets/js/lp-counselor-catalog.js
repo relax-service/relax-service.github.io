@@ -143,12 +143,31 @@
   }
   function safeSlots(person,now,windowEnd){
     if(!Array.isArray(person.slots))return [];
-    return person.slots.map(function(slot){
-      if(!slot||typeof slot.start!=='string'||typeof slot.end!=='string')return null;
+    var DAY=24*60*60*1000,JST=9*60*60*1000,HOUR=60*60*1000;
+    var jstTime=function(ms){return ((ms+JST)%DAY+DAY)%DAY;};
+    var expanded=[];
+    person.slots.forEach(function(slot){
+      if(!slot||typeof slot.start!=='string'||typeof slot.end!=='string')return;
       var start=Date.parse(slot.start),end=Date.parse(slot.end);
-      if(!Number.isFinite(start)||!Number.isFinite(end)||end<=now||end<=start||start>windowEnd)return null;
-      return {start:new Date(start),end:new Date(end)};
-    }).filter(Boolean).sort(function(a,b){return a.start-b.start;}).slice(0,12);
+      if(!Number.isFinite(start)||!Number.isFinite(end)||end<=start)return;
+      // Only the confirmed 0117 multi-day 21:00–01:00 shorthand means separate
+      // nightly sessions. Never add a night beginning on the final end date.
+      if(person.consultantNo==='0117'&&end-start>DAY&&jstTime(start)===21*HOUR&&
+        jstTime(end)===HOUR&&(end-start-4*HOUR)%DAY===0){
+        var first=Math.max(0,Math.floor((now-start-4*HOUR)/DAY)+1);
+        for(var night=start+first*DAY;night+4*HOUR<=end&&night<=windowEnd;night+=DAY){
+          expanded.push({start:night,end:night+4*HOUR});
+        }
+      }else expanded.push({start:start,end:end});
+    });
+    var seen=new Set();
+    return expanded.filter(function(slot){
+      var key=slot.start+':'+slot.end;
+      if(slot.end<=now||slot.start>windowEnd||(person.consultantNo==='0117'&&seen.has(key)))return false;
+      seen.add(key);return true;
+    }).sort(function(a,b){return a.start-b.start;}).slice(0,12).map(function(slot){
+      return {start:new Date(slot.start),end:new Date(slot.end)};
+    });
   }
   function dayLabel(dt){
     return new Intl.DateTimeFormat('ja-JP',{
