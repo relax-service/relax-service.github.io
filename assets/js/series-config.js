@@ -34,10 +34,17 @@
       const customerVoice=typeof d.customerVoice==="string"&&d.customerVoice.trim()&&d.customerVoice.length<=300?d.customerVoice.trim():"";
       details[no]=Object.freeze({tags:Object.freeze(tags),customerVoice});
     }
+    // Transitional registry overrides can be removed after catalog policy rollout.
+    const waitingScheduleOverrides=Object.create(null);
+    for(const [no,p] of Object.entries(registry.waitingScheduleOverrides||{})){
+      if(!own(verified,no)||excluded.includes(no))continue;
+      const mode=p&&typeof p==="object"?p.mode:"invalid";
+      waitingScheduleOverrides[no]=Object.freeze({mode,startLocal:p&&p.startLocal,endLocal:p&&p.endLocal});
+    }
     const preference=Array.isArray(registry.preferredConsultants)?[...new Set(registry.preferredConsultants.filter(no=>typeof no==="string"&&own(verified,no)&&!excluded.includes(no)))]:[];
     return Object.freeze({...original,catalog:Object.freeze({
       mode:"dynamic",placement:"extra",statusUrl:registry.statusUrl,segment:row.segment,
-      ticketScope:ticketScope,menuVersion,initialGateUrl,excludedConsultants:Object.freeze(excluded),verifiedBusinessConsultants:Object.freeze(verified),preferredConsultants:Object.freeze(preference),publicCardDetails:Object.freeze(details)
+      ticketScope:ticketScope,menuVersion,initialGateUrl,excludedConsultants:Object.freeze(excluded),verifiedBusinessConsultants:Object.freeze(verified),preferredConsultants:Object.freeze(preference),publicCardDetails:Object.freeze(details),waitingScheduleOverrides:Object.freeze(waitingScheduleOverrides)
     })});
   }
   root.RelaxSeriesCatalog=Object.freeze({configure});
