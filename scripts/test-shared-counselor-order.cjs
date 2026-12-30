@@ -16,16 +16,19 @@ class N{
 }
 const catalogSource=read('assets/js/lp-counselor-catalog.js'),configSource=read('assets/js/series-config.js');
 (async()=>{
-for(const [i,slug] of ['mizuki','takeshi','naoki'].entries())for(const mode of ['two','one','empty','failed','invalid','four','unranked','duplicates']){
+for(const [i,slug] of ['mizuki','takeshi','naoki'].entries())for(const mode of ['two','one','empty','failed','invalid','four','unranked','duplicates','unapproved','missingGate','oldPhoneOnly','wrongAmount','badUrl','past']){
 const lp='LP00'+(i+1),segment=slug+'-additions', now=Date.now(), pref='9981',other='9982';
 const pad=new N('pad'),panel=new N('aside'),base=new N('article'),status=new N('p'),extra=new N('div');
 [panel,base,status,extra].forEach(n=>pad.appendChild(n));
 const slot=x=>({start:new Date(now+x*3600000).toISOString(),end:new Date(now+(x+1)*3600000).toISOString()});
 const person=(id,x,n=3)=>({consultantNo:id,displayName:'架空'+id,checkoutProvider:'stripe',profileUrl:'',imagePath:'/assets/images/fixture.png',audioPath:'',intro:'架空',roleLabel:'相談員',minutePrice:150,slots:[slot(x)],tickets:[30,60,90,120].slice(0,n).map(d=>({durationMinutes:d,amountJpy:d*150,checkoutUrl:'https://buy.stripe.com/QA'+id+d+'?client_reference_id='+id+'_'+lp}))});
-let fixture=mode==='two'||mode==='unranked'?[person(other,1),person(pref,5)]:mode==='one'?[person(other,1)]:mode==='invalid'?[person(other,200),person(pref,5)]:mode==='four'?[person(other,1,4),person(pref,5)]:mode==='duplicates'?[person(other,1),person(other,2)]:[];
+let fixture=mode==='two'||mode==='unranked'?[person(other,1),person(pref,5)]:mode==='one'?[person(other,1)]:mode==='invalid'?[person(other,200),person(pref,5)]:mode==='four'?[person(other,1,4),person(pref,5)]:mode==='duplicates'?[person(other,1),person(other,2)]:['unapproved','missingGate','oldPhoneOnly','wrongAmount','badUrl','past'].includes(mode)?[person(other,1)]:[];
+if(mode==='wrongAmount')fixture[0].tickets[0].amountJpy++;
+if(mode==='badUrl')fixture[0].tickets[0].checkoutUrl='https://example.invalid/';
+if(mode==='past')fixture[0].slots=[slot(-10)];
 const payload={schema:'relax-public-catalog-v1',ok:true,segment,ticketScope:mode==='four'?'mixed120':'full',refreshedAt:new Date(now).toISOString(),counselors:fixture};
 let doc={documentElement:{getAttribute:k=>'legacy'},querySelector:s=>s==='#people [data-shared-purchase-conditions]'?panel:s==='[data-extra-counselors]'?extra:null,getElementById:s=>status,hidden:false,createElement:t=>new N(t),createDocumentFragment:()=>new N('fragment'),addEventListener(){}};
-const registry={statusUrl:'https://script.google.com/macros/s/FAKE/exec',publicBusinessPhones:{[pref]:'050-0000-0001',[other]:'050-0000-0002'},publicCardDetails:{[pref]:{tags:['架空の分野','架空の分野','仕事'],customerVoice:'架空口コミ'},[other]:{tags:['架空の相談'],customerVoice:''},'7777':{tags:['表示不可'],customerVoice:'表示不可'}},preferredConsultants:mode==='unranked'?[]:[pref,pref,'0000-3','missing'],segments:{[lp]:{segment,enabled:true,excludedConsultants:['0000-3'],...(mode==='four'?{ticketScope:'mixed120'}:{})}}};
+const registry={statusUrl:'https://script.google.com/macros/s/FAKE/exec',verifiedBusinessConsultants:mode==='unapproved'?[pref]:['missingGate','oldPhoneOnly'].includes(mode)?undefined:[pref,other,pref,'bad'],publicBusinessPhones:mode==='oldPhoneOnly'?{[other]:'050-0000-0001'}:undefined,publicCardDetails:{[pref]:{tags:['架空の分野','架空の分野','仕事'],customerVoice:'架空口コミ'},[other]:{tags:['架空の相談'],customerVoice:''},'7777':{tags:['表示不可'],customerVoice:'表示不可'}},preferredConsultants:mode==='unranked'?[]:[pref,pref,'0000-3','missing'],segments:{[lp]:{segment,enabled:true,excludedConsultants:['0000-3'],...(mode==='four'?{ticketScope:'mixed120'}:{})}}};
 let win={LP_CONFIG:{lpId:lp},RELAX_SERIES_CATALOG_SETTINGS:registry,RelaxCalendarRead:{read:()=>mode==='failed'?Promise.reject(Error('fixture')):Promise.resolve(payload)},setInterval(){},addEventListener(){}};
 let ctx={window:win,document:doc,URL,Intl,Date,Set,Number,Math,String,Array,console,setTimeout:()=>0,clearTimeout(){}};
 vm.runInNewContext(configSource,ctx);vm.runInNewContext(catalogSource,ctx);await new Promise(setImmediate);
@@ -49,7 +52,7 @@ grid.children.forEach((a,k)=>{const d=[30,60,90,120][k];check(a.children[0].text
 }
 for(const slug of ['mizuki','takeshi','naoki']){
  const html=read('story/'+slug+'/index.html');
- check(html.includes('lp-counselor-catalog.js?v=20261227-initialqa'),'cache bust');
+ check(html.includes('lp-counselor-catalog.js?v=20261230-approvalgate'),'cache bust');
  check(html.indexOf('series-catalog-settings.js')<html.indexOf('series-menu-optin.js?v=20261227a')&&html.indexOf('series-menu-optin.js?v=20261227a')<html.indexOf('series-config.js'),'opt-in loaded only after registry and before config');
  check(html.includes('© リラックスサービス / An Funny Project LLC'),'localized footer');
  check(html.includes('ご希望の時間に合わせて、チケットを選べます。')&&!html.includes('料金は話す人によって異なります。'),'generic pricing heading');
@@ -60,5 +63,5 @@ for(const slug of ['mizuki','takeshi','naoki']){
  check((html.match(/client_reference_id=0000-3_LP00[123]/g)||[]).length===4,'base four original links');
 }
 check(read('lp001/app.js').includes("querySelector('.counselors:not([data-extra-counselors])')"),'legacy priority isolation');
-console.log('PASS',count,'assertions across 24 mocked DOM scenarios; actual browser layout unverified');
+console.log('PASS',count,'assertions across 42 mocked DOM scenarios (+18 negative); actual browser layout unverified');
 })().catch(e=>{console.error(e);process.exit(1)});

@@ -195,11 +195,10 @@
     if(!person.displayName || typeof person.displayName!=='string'||person.displayName.length>100)return null;
     if(effectiveScope!=='full' && person.checkoutProvider!=='stripe')return null;
     if(effectiveScope==='standard30' && person.initialOffer)return null;
-    // An explicitly approved business number only. Never read a buyer number or the private roster here.
-    var publicPhone=extra && cfg.publicBusinessPhones && Object.prototype.hasOwnProperty.call(cfg.publicBusinessPhones,person.consultantNo)
-      ? cfg.publicBusinessPhones[person.consultantNo] : '';
-    if(extra && (typeof publicPhone!=='string'||!/^0[0-9]{1,4}-[0-9]{1,4}-[0-9]{4}$/.test(publicPhone)||
-      !/^0[0-9]{9,10}$/.test(publicPhone.replace(/-/g,'')))) return null;
+    // The approved ID asserts private business-number verification without exposing it.
+    if(extra && (!cfg.verifiedBusinessConsultants||
+      !Object.prototype.hasOwnProperty.call(cfg.verifiedBusinessConsultants,person.consultantNo)||
+      cfg.verifiedBusinessConsultants[person.consultantNo]!==true))return null;
     var checkout=linkAllowed(person.checkoutUrl,person.checkoutProvider);
     var menu=person.checkoutProvider==='stripe'?stripeMenu(person,effectiveScope):null;
     var initial=person.checkoutProvider==='stripe'&&(!extra||allowInitial)?initialOffer(person):null;
@@ -262,7 +261,7 @@
       var more=appendText(card,'a','profile-link','詳しいプロフィール');
       more.href=profile;more.target='_blank';more.rel='noopener noreferrer';
     }
-    // The verified business number is used only as a readiness gate; the checkout and purchase confirmation provide it to customers.
+    // Business-number verification is a readiness gate; checkout and purchase confirmation provide it to customers.
     var purchase=element('div','purchase-block');
     appendText(purchase,'div','purchase-label','ご利用時間を選ぶ');
     if(extra){

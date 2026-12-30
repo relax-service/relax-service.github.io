@@ -21,22 +21,23 @@
     const menuVersion=ticketScope==='mixed120'&&initialGateUrl?3:undefined;
     const excluded=Array.isArray(row.excludedConsultants)?row.excludedConsultants.slice():[];
     if(!excluded.length||!excluded.every(x=>typeof x==="string"&&/^[0-9]{2,8}(?:-[0-9]{1,6})?$/.test(x)))return Object.freeze(original);
-    const phones=Object.create(null);
-    for(const [no,p] of Object.entries(registry.publicBusinessPhones||{})){
-      if(/^[0-9]{2,8}(?:-[0-9]{1,6})?$/.test(no)&&typeof p==="string"&&/^0[0-9]{1,4}-[0-9]{1,4}-[0-9]{4}$/.test(p)&&/^0[0-9]{9,10}$/.test(p.replace(/-/g,"")))phones[no]=p;
+    // A checked counselor ID is the only public readiness datum. No phone values.
+    const verified=Object.create(null);
+    for(const no of Array.isArray(registry.verifiedBusinessConsultants)?registry.verifiedBusinessConsultants:[]){
+      if(typeof no==="string"&&/^[0-9]{2,8}(?:-[0-9]{1,6})?$/.test(no))verified[no]=true;
     }
     // Optional published profile content only; never affects purchasing eligibility.
     const details=Object.create(null);
     for(const [no,d] of Object.entries(registry.publicCardDetails||{})){
-      if(!own(phones,no)||excluded.includes(no)||!d||typeof d!=="object")continue;
+      if(!own(verified,no)||excluded.includes(no)||!d||typeof d!=="object")continue;
       const tags=Array.isArray(d.tags)?[...new Set(d.tags.filter(t=>typeof t==="string"&&t.trim()&&t.length<=40).map(t=>t.trim()))].slice(0,6):[];
       const customerVoice=typeof d.customerVoice==="string"&&d.customerVoice.trim()&&d.customerVoice.length<=300?d.customerVoice.trim():"";
       details[no]=Object.freeze({tags:Object.freeze(tags),customerVoice});
     }
-    const preference=Array.isArray(registry.preferredConsultants)?[...new Set(registry.preferredConsultants.filter(no=>typeof no==="string"&&own(phones,no)&&!excluded.includes(no)))]:[];
+    const preference=Array.isArray(registry.preferredConsultants)?[...new Set(registry.preferredConsultants.filter(no=>typeof no==="string"&&own(verified,no)&&!excluded.includes(no)))]:[];
     return Object.freeze({...original,catalog:Object.freeze({
       mode:"dynamic",placement:"extra",statusUrl:registry.statusUrl,segment:row.segment,
-      ticketScope:ticketScope,menuVersion,initialGateUrl,excludedConsultants:Object.freeze(excluded),publicBusinessPhones:Object.freeze(phones),preferredConsultants:Object.freeze(preference),publicCardDetails:Object.freeze(details)
+      ticketScope:ticketScope,menuVersion,initialGateUrl,excludedConsultants:Object.freeze(excluded),verifiedBusinessConsultants:Object.freeze(verified),preferredConsultants:Object.freeze(preference),publicCardDetails:Object.freeze(details)
     })});
   }
   root.RelaxSeriesCatalog=Object.freeze({configure});
