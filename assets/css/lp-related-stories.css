@@ -7,3 +7,7 @@
 .lp-related-stories a:hover,.lp-related-stories a:focus-visible{text-decoration:underline;text-underline-offset:2px}
 .lp-related-stories a:focus-visible{outline:2px solid currentColor;outline-offset:2px;border-radius:4px}
 @media(max-width:480px){.lp-related-stories ul{flex-direction:column;align-items:stretch}.lp-related-stories a{width:100%}}
+
+/* Keep each existing legal/footer link readable as a single tap target on all LPs. */
+#footer-links{display:flex;justify-content:center;flex-wrap:wrap;align-items:center;gap:0 10px;margin-top:8px;font-size:12px;line-height:1.8}
+#footer-links a{display:inline-flex;align-items:center;min-height:44px;margin:0;padding:0 4px;white-space:nowrap}
