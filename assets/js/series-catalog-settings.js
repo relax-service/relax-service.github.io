@@ -10,8 +10,10 @@ window.RELAX_SERIES_CATALOG_SETTINGS=Object.freeze({
     "0117": {"mode": "daily-window", "startLocal": "21:00", "endLocal": "01:00"}
   },
   "preferredConsultants": [
+    "0125",
     "0113",
-    "0125"
+    "0099",
+    "0117"
   ],
   "segments": {
     "LP001": {
