@@ -1,0 +1,13 @@
+/* Shared, low-emphasis navigation after the purchase journey. */
+.lp-related-stories{max-width:680px;margin:0 auto 22px;padding:16px 0;border-top:1px solid var(--line,#e8e2dd);color:#555;font-size:13px;line-height:1.7}
+.lp-related-stories__title{display:block;margin:0 0 4px;font-weight:600}
+.lp-related-stories ul{display:flex;justify-content:center;flex-wrap:wrap;gap:0 12px;list-style:none;margin:0;padding:0}
+.lp-related-stories li{max-width:100%;min-width:0;margin:0;padding:0}
+.lp-related-stories a{display:flex;align-items:center;justify-content:center;min-height:44px;box-sizing:border-box;padding:6px 10px;color:#555;text-decoration:none;overflow-wrap:anywhere}
+.lp-related-stories a:hover,.lp-related-stories a:focus-visible{text-decoration:underline;text-underline-offset:2px}
+.lp-related-stories a:focus-visible{outline:2px solid currentColor;outline-offset:2px;border-radius:4px}
+@media(max-width:480px){.lp-related-stories ul{flex-direction:column;align-items:stretch}.lp-related-stories a{width:100%}}
+
+/* Keep each existing legal/footer link readable as a single tap target on all LPs. */
+#footer-links{display:flex;justify-content:center;flex-wrap:wrap;align-items:center;gap:0 10px;margin-top:8px;font-size:12px;line-height:1.8}
+#footer-links a{display:inline-flex;align-items:center;min-height:44px;margin:0;padding:0 4px;white-space:nowrap}
